@@ -1,6 +1,6 @@
 /* =====================================================================
    ICTD Daily Check — 08:15 Reminder · n8n Code node ("Build Reminder Email")
-   Workflow v1.8 · email design v1.6 (SRU Brand Kit v1.0)
+   Workflow v1.9 · email design v1.7 (SRU Brand Kit v1.0)
    Reads the Google Sheet (Apps Script Web App) and returns one item:
    { to, cc, subject, html, pending }
    ===================================================================== */
@@ -48,7 +48,7 @@ const recs = rows.filter(r => r.Key && String(r.Key).includes('|')).map(r => {
   const [date, unit] = String(r.Key).split('|');
   let items = []; try { items = JSON.parse(r.Items || '[]'); } catch (e) {}
   return { date, unit, items, status: r.Status, by: r.SubmittedBy,
-           support: r.MorningSupport || '', absent: r.NotAvailable || '', ts: r.Timestamp || '' };
+           support: r.MorningSupport || '', absent: r.NotAvailable || '', ts: r.Timestamp || '', phones: r.CiscoPhones || '' };
 });
 const forUnit = code => recs.filter(r => r.unit === code).sort((a, b) => b.date.localeCompare(a.date));
 
@@ -92,6 +92,16 @@ const fmtTs = ts => {
   const d = typeof ts === 'number' ? new Date(Math.round((ts - 25569) * 86400000) - 3 * 3600000) : new Date(ts);
   return isNaN(d) ? String(ts) : d.toLocaleString('en-GB', { timeZone: CONFIG.TIMEZONE, day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
 };
+// v1.9 — DSSC Cisco handheld phones (JSON [{n,x,s,t}] in the CiscoPhones column)
+const PH_OK = ['Working'], PH_NA = ['Not checked — member absent','No device assigned'];
+const phonesLine = raw => {
+  let list = []; try { list = raw ? JSON.parse(raw) : []; } catch (e) { return ''; }
+  if (!list.length) return '';
+  const ok = list.filter(x => PH_OK.includes(x.s)).length;
+  const iss = list.filter(x => x.s && !PH_OK.includes(x.s) && !PH_NA.includes(x.s));
+  const unset = list.filter(x => !x.s).length;
+  return ok + '/' + list.length + ' working' + (iss.length ? ' · ' + iss.map(x => x.n + ' (' + x.s + (x.t ? ' — ' + x.t : '') + ')').join('; ') : '') + (unset ? ' · ' + unset + ' not set' : '');
+};
 const team = CONFIG.UNITS.map(u => ({ u, r: recs.find(r => r.unit === u.code && r.date === todayISO) })).filter(x => x.r);
 
 // ---------- 3. Build the HTML (email design v1.1) ----------
@@ -126,6 +136,7 @@ const teamRows = team.map(({u, r}, k) => {
     <div style="font-weight:bold;color:#3a1464;margin-bottom:4px;">${esc(u.short)} <span style="color:#77678d;font-weight:normal;font-size:12px;">· ${esc(u.name)}</span></div>
     ${sup ? `<div><b>Events / 7 AM support:</b> ${esc(sup)}</div>` : ''}
     ${abs ? `<div><b>Not available today:</b> ${esc(abs)}</div>` : `<div><b>Not available today:</b> <span style="color:#1f8a3b;">All team members available</span></div>`}
+    ${phonesLine(r.phones) ? `<div><b>Cisco handheld phones:</b> ${esc(phonesLine(r.phones))}</div>` : ''}
     <div style="border-top:1px dashed #e3dcef;margin-top:8px;padding-top:6px;color:#77678d;font-size:12px;">Submitted by ${esc(r.by || '—')}${ts ? ' · saved ' + esc(ts) : ''}</div>
   </td></tr>`;
 }).join('');
@@ -184,7 +195,7 @@ const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta n
         </td></tr></table></td>
       <td align="right" valign="middle"><a href="https://ictsru.github.io/ITOC/#forms" target="_blank" style="display:inline-block;background:#ffffff;border-radius:4px;padding:5px 9px;"><img src="${CONFIG.LOGO_BASE}itoc-logo.png" alt="ITOC — IT Operations Center" height="34" style="display:block;height:34px;width:auto;border:0;"></a></td>
     </tr>
-    <tr><td colspan="2" style="padding-top:10px;font-size:11px;color:#e6dcf5;line-height:1.5;">Automated reminder · Sun–Thu at 08:15 (Riyadh) · ICTD Daily Check Report · Email design v1.6</td></tr>
+    <tr><td colspan="2" style="padding-top:10px;font-size:11px;color:#e6dcf5;line-height:1.5;">Automated reminder · Sun–Thu at 08:15 (Riyadh) · ICTD Daily Check Report · Email design v1.7</td></tr>
     </table></td></tr>
 </table></td></tr></table></body></html>`;
 

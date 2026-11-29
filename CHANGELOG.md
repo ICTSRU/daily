@@ -1,5 +1,28 @@
 # Changelog — ICTD Daily Check Report
 
+## v3.9 — 2026-11-29 — Cisco Handheld Phones (DSSC)
+### Submit form (DSSC only)
+- New **Cisco Handheld Phones** section below *Team Members Not Available Today*. There is one row per DSSC team member, with:
+  - Name
+  - Extension / device ID
+  - **Phone status** (colour-coded)
+  - Note
+- Statuses: Working · Battery / charging issue · No signal / registration issue · Damaged / not working · Under repair / replacement · Not checked — member absent · No device assigned.
+- **All working** sets every row that has no status yet to Working in one click.
+- Members listed under *Not available today* are set to **Not checked — member absent** automatically.
+- A live summary shows "6 working · 1 issue … of 8 phones".
+- **Save** requires a status for every phone; missing rows are highlighted.
+- The roster carries forward from the last report: names and extensions are kept and statuses start empty each day. Add or remove members in the form.
+- Starting roster (`DSSC_PHONE_TEAM` in `src/AppScript.js`): Mohamed Hassanein, Ammar Al Rowedan, Nayed Alrashidi, Abd Alazez Al Awaji, Azzam Al Aqeel, Asma Alolayan, Shatha Albusayli, Inshrah Almutairi.
+### Dashboard, Daily Report, e-mail
+- DSSC card: "Cisco handheld phones: 6/8 working · issues…".
+- Daily Report: a table with member, extension, status and note.
+- n8n e-mail v1.9 (design v1.7): a "Cisco handheld phones" line on the DSSC card. Paste it into n8n, because n8n isn't auto-deployed.
+### Storage
+- New Sheet column **CiscoPhones** (JSON), added automatically on the first save.
+### Repo / pipeline
+- The readable page logic is now in **`src/AppScript.js`**. The pipeline encodes it into `apps-script/AppScript.html` on every run (`.github/scripts/build_appscript.py`), so edit `src/AppScript.js` only.
+
 ## v3.8 — 2026-11-29 — Automatic versioning and deployment from GitHub
 ### Pipeline (`.github/workflows/deploy-apps-script.yml`, autodeploy v1.0)
 - Every push to `main` that changes `apps-script/`, `index.html` or `assets/` is deployed to Apps Script automatically. It updates the **same /exec URL**, using the `CLASPRC_JSON`, `SCRIPT_ID` and `DEPLOYMENT_ID` secrets.

@@ -265,6 +265,30 @@
   .sup-row input[data-p="o"][hidden]{display:none;}
   .sup-row input[data-p="t"]{flex:1.5 1 0; min-width:0;}
   @media (max-width:760px){ .sup-row{flex-wrap:wrap;} .sup-row select[data-p="n"]{flex:1 1 100%;} }
+  /* v3.9 — Cisco Handheld Phones */
+  #wrap-phones{margin-top:18px;}
+  .ph-head{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:8px;}
+  .ph-summary{display:flex; flex-wrap:wrap; align-items:center; gap:6px;}
+  .ph-total{color:var(--muted); font-size:12px; font-weight:600;}
+  .ph-pill{display:inline-block; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:800; border:1px solid transparent; white-space:nowrap;}
+  .ph-pill.ok{background:#e7f6ec; color:#1f7a3a; border-color:#bfe5cb;}
+  .ph-pill.warn{background:#fff6e0; color:#946200; border-color:#f3dc9c;}
+  .ph-pill.bad{background:#fdeaea; color:#b3261e; border-color:#f3c2bf;}
+  .ph-pill.na{background:#f1eff5; color:#5f5672; border-color:#ddd8e6;}
+  .ph-pill.open{background:#fff; color:#b3261e; border-color:#f3c2bf; border-style:dashed;}
+  .btn-add.ph-ok{margin:0;}
+  .ph-row input[data-p="n"]{flex:1.2 1 0; min-width:0;}
+  .ph-row input[data-p="x"]{flex:0 0 130px; min-width:0;}
+  .ph-row select{flex:0 0 265px; padding:9px 12px; font-size:13.3px; font-weight:700;}
+  .ph-row select.ok{background:#e7f6ec; color:#1f7a3a; border-color:#9fd6b1;}
+  .ph-row select.warn{background:#fff6e0; color:#946200; border-color:#ecc96a;}
+  .ph-row select.bad{background:#fdeaea; color:#b3261e; border-color:#eba6a1;}
+  .ph-row select.na{background:#f1eff5; color:#5f5672;}
+  .ph-row input[data-p="t"]{flex:1.4 1 0; min-width:0;}
+  .ph-row.need select{border:2px solid var(--red); box-shadow:0 0 0 3px rgba(179,38,30,.12);}
+  @media (max-width:760px){ .ph-row{flex-wrap:wrap;} .ph-row input[data-p="n"]{flex:1 1 60%;} .ph-row input[data-p="x"]{flex:1 1 30%;} .ph-row select{flex:1 1 100%;} }
+  .ph-tbl td:first-child{width:34px; color:var(--muted);}
+  @media print{ .ph-pill{-webkit-print-color-adjust:exact; print-color-adjust:exact;} }
   .abs-row select{flex:0 0 190px; padding:9px 12px; font-size:13.3px;}
   .abs-row input[data-a="t"]{flex:1.5 1 0; min-width:0;}
   @media (max-width:760px){ .abs-row{flex-wrap:wrap;} .abs-row select{flex:1 1 100%;} }

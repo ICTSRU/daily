@@ -1,4 +1,4 @@
-# ICTD Daily Check Report — v3.8 (SRU Secure Access Kit v1.4 · SRU Brand Kit v1.0)
+# ICTD Daily Check Report — v3.9 (SRU Secure Access Kit v1.4 · SRU Brand Kit v1.0)
 
 > **Updates are automatic.** Change files in `apps-script/` (or the sign-in page `index.html`) and commit to `main`. GitHub Actions then:
 > 1. **Raises the version by 0.1** if you didn't, and syncs it in Code.gs, Index.html, the sign-in page, README and CHANGELOG.

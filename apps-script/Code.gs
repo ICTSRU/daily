@@ -1,6 +1,6 @@
 /**
  * =====================================================================
- *  ICTD Daily Check Report — v3.8  (built on SRU Secure Access Kit v1.4 · SRU Brand Kit v1.0)
+ *  ICTD Daily Check Report — v3.9  (built on SRU Secure Access Kit v1.4 · SRU Brand Kit v1.0)
  *  Access: Sulaiman Al Rajhi University Google accounts (@sr.edu.sa) on the AllowedUsers list
  *  ICTD — ITOC
  * ---------------------------------------------------------------------
@@ -18,7 +18,7 @@
 /* ▼▼▼ CONFIG ▼▼▼ */
 const APP_NAME       = 'تقرير الفحص اليومي';
 const APP_NAME_EN    = 'ICTD Daily Check Report';
-const APP_VERSION    = '3.8';
+const APP_VERSION    = '3.9';
 const ALLOWED_DOMAIN = 'sr.edu.sa';
 const FAVICON_URL    = 'https://ictsru.github.io/ITOC/assets/itoc-logo.png';
 
@@ -27,7 +27,8 @@ const SHEET_ID = '1BxNsw79z9XsyPBS6mC78TcsuQooyAzDpDkzLQcCu7lM';   // ICTD Daily
 const TAB      = 'Daily';
 const HEADERS  = ['Key','Date','Unit','Status','CheckTime','Items','Normal','Minor','Major','Critical',
                   'MainTasks','HotIssues','NotAvailable','Notes','MorningSupport','SubmittedBy','Timestamp','Attachments','SavedBy',
-                  'Files'];   // v3.7 — documents (PDF · Word · Excel); added automatically to an existing Sheet
+                  'Files',          // v3.7 — documents (PDF · Word · Excel); added automatically to an existing Sheet
+                  'CiscoPhones'];   // v3.9 — DSSC Cisco handheld phone status per team member (JSON)
 const ATT_FOLDER    = 'ICTD Daily Check - Attachments';
 const ATT_FOLDER_ID = '';   // optional: paste a Drive folder ID to store screenshots there (skips the folder lookup)
 const MAX_UPLOAD_MB = 10;

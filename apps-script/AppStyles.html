@@ -285,6 +285,10 @@
   .ph-row select.bad{background:#fdeaea; color:#b3261e; border-color:#eba6a1;}
   .ph-row select.na{background:#f1eff5; color:#5f5672;}
   .ph-row input[data-p="t"]{flex:1.4 1 0; min-width:0;}
+  .ph-row.fixed input[readonly]{background:#f6f9fc; color:var(--ink); cursor:default; border-style:solid;}
+  .ph-row.fixed input[data-p="x"]{font-weight:800; color:var(--blue); font-family:ui-monospace,Consolas,monospace; letter-spacing:.03em;}
+  .ph-lock{display:inline-flex; width:28px; justify-content:center; color:var(--muted); opacity:.7;}
+  .ph-lock svg{width:15px; height:15px;}
   .ph-row.need select{border:2px solid var(--red); box-shadow:0 0 0 3px rgba(179,38,30,.12);}
   @media (max-width:760px){ .ph-row{flex-wrap:wrap;} .ph-row input[data-p="n"]{flex:1 1 60%;} .ph-row input[data-p="x"]{flex:1 1 30%;} .ph-row select{flex:1 1 100%;} }
   .ph-tbl td:first-child{width:34px; color:var(--muted);}

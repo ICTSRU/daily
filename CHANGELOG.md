@@ -1,5 +1,23 @@
 # Changelog — ICTD Daily Check Report
 
+## v4.0 — 2026-11-29 — Fixed DSSC phone roster with extensions
+- **Cisco Handheld Phones** now always lists the fixed DSSC roster, with each extension filled in and locked:
+
+  | Member | Ext. |
+  |---|---|
+  | Mohamed Hassanein | 1430 |
+  | Ammar Al Rowedan | 1418 |
+  | Nayed Alrashidi | 1419 |
+  | Abd Alazez Al Awaji | 1417 |
+  | Azzam Al Aqeel | 1415 |
+  | Asma Alolayan | 7951 |
+  | Shatha Albusayli | 7953 |
+  | Inshrah Almutairi | 7952 |
+  | **Suraj** (new) | 1425 |
+  | **Moustfa** (new) | 1444 |
+- Roster rows show a 🔒 instead of ✕, and their name and extension can't be edited. Change them in `DSSC_PHONE_TEAM` (`src/AppScript.js`).
+- Saved reports keep their statuses and notes; new roster members appear automatically. **Add team member** still adds an extra, editable row.
+
 ## v3.9 — 2026-11-29 — Cisco Handheld Phones (DSSC)
 ### Submit form (DSSC only)
 - New **Cisco Handheld Phones** section below *Team Members Not Available Today*. There is one row per DSSC team member, with:

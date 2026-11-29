@@ -824,8 +824,21 @@ async function uploadFile(i, file){
    Stored as JSON [{n:name, x:extension, s:status, t:note}] in the "CiscoPhones" column.
    The roster carries forward from the last report; edit it in the form (Add / ✕).
    ===================================================================== */
-const DSSC_PHONE_TEAM = ['Mohamed Hassanein','Ammar Al Rowedan','Nayed Alrashidi','Abd Alazez Al Awaji',
-  'Azzam Al Aqeel','Asma Alolayan','Shatha Albusayli','Inshrah Almutairi'];   // starting roster — edit here or in the form
+/* v4.0 — fixed DSSC roster: these rows always appear, with their extension filled in and locked.
+   To change a person or an extension, edit this list (the pipeline deploys it). Extra rows can still be added in the form. */
+const DSSC_PHONE_TEAM = [
+  {n:'Mohamed Hassanein',   x:'1430'},
+  {n:'Ammar Al Rowedan',    x:'1418'},
+  {n:'Nayed Alrashidi',     x:'1419'},
+  {n:'Abd Alazez Al Awaji', x:'1417'},
+  {n:'Azzam Al Aqeel',      x:'1415'},
+  {n:'Asma Alolayan',       x:'7951'},
+  {n:'Shatha Albusayli',    x:'7953'},
+  {n:'Inshrah Almutairi',   x:'7952'},
+  {n:'Suraj',               x:'1425'},
+  {n:'Moustfa',             x:'1444'}
+];
+const rosterOf = n => DSSC_PHONE_TEAM.find(m=>m.n.toLowerCase()===String(n||'').trim().toLowerCase());
 const PHONE_ST = [
   {s:'Working',                       c:'ok'},
   {s:'Battery / charging issue',      c:'warn'},
@@ -838,23 +851,30 @@ const PHONE_ST = [
 const PHONE_ABSENT = 'Not checked — member absent';
 const phoneCls = s => (PHONE_ST.find(x=>x.s===s)||{c:''}).c;
 function phoneRow(x){
-  x = x||{}; const c = $('list-phones'); const row = document.createElement('div'); row.className = 'list-row ph-row';
+  x = x||{}; const c = $('list-phones'); const row = document.createElement('div');
+  const fixed = rosterOf(x.n); if(fixed) x = Object.assign({}, x, {n:fixed.n, x:fixed.x});
+  row.className = 'list-row ph-row'+(fixed?' fixed':'');
+  const lock = fixed ? ' readonly tabindex="-1" title="Fixed DSSC roster — the name and extension are set in the platform"' : '';
   row.innerHTML = `<span class="num"></span>
-    <input type="text" data-p="n" list="team-list" value="${esc(x.n||'')}" placeholder="Team member name" aria-label="Team member">
-    <input type="text" data-p="x" value="${esc(x.x||'')}" placeholder="Ext. / device ID" aria-label="Extension or device ID">
+    <input type="text" data-p="n" ${fixed?'':'list="team-list" '}value="${esc(x.n||'')}" placeholder="Team member name" aria-label="Team member"${lock}>
+    <input type="text" data-p="x" value="${esc(x.x||'')}" placeholder="Ext. / device ID" aria-label="Extension or device ID"${lock}>
     <select data-p="s" aria-label="Phone status"><option value="">— Phone status —</option>${PHONE_ST.map(o=>`<option${o.s===x.s?' selected':''}>${o.s}</option>`).join('')}</select>
     <input type="text" data-p="t" value="${esc(x.t||'')}" placeholder="Note (optional, e.g., ticket #, spare issued)" aria-label="Note">
-    <button type="button" class="btn-remove" title="Remove">✕</button>`;
-  row.querySelector('.btn-remove').onclick = ()=>{ row.remove(); renum(c); phoneSummary(); dirty=true; };
+    ${fixed ? '<span class="ph-lock" title="Fixed DSSC roster"><i data-lucide="lock"></i></span>' : '<button type="button" class="btn-remove" title="Remove">✕</button>'}`;
+  const del = row.querySelector('.btn-remove'); if(del) del.onclick = ()=>{ row.remove(); renum(c); phoneSummary(); dirty=true; };
   c.appendChild(row); renum(c); paintPhone(row); return row;
 }
 function paintPhone(row){ const sel = row.querySelector('[data-p="s"]'); sel.className = 'ph-st '+phoneCls(sel.value); if(sel.value) row.classList.remove('need'); }
 /** list: saved rows · fresh: keep names/extensions but clear statuses (new day). null → starting roster. */
 function setPhones(list, fresh){
   $('list-phones').innerHTML = '';
-  const rows = list && list.length ? list : DSSC_PHONE_TEAM.map(n=>({n}));
+  // fixed roster first (in roster order, keeping any saved status/note), then any extra rows from the saved list
+  const saved = (list||[]).filter(x=>x && x.n);
+  const pick = m => saved.find(x=>x.n.trim().toLowerCase()===m.n.toLowerCase());
+  const rows = DSSC_PHONE_TEAM.map(m=>Object.assign({}, pick(m)||{}, {n:m.n, x:m.x}))
+    .concat(saved.filter(x=>!rosterOf(x.n)));
   rows.forEach(x=>phoneRow(fresh ? {n:x.n, x:x.x} : x));
-  syncAbsentPhones(); phoneSummary();
+  icons(); syncAbsentPhones(); phoneSummary();
 }
 function getPhones(){
   return [...$('list-phones').querySelectorAll('.ph-row')].map(r=>({

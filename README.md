@@ -1,6 +1,12 @@
-# ICTD Daily Check Report — v3.3 (SRU Secure Access Kit v1.4)
+# ICTD Daily Check Report — v3.8 (SRU Secure Access Kit v1.4 · SRU Brand Kit v1.0)
 
-The Daily Check is now a **secure platform**. Only Sulaiman Al Rajhi University Google accounts (@sr.edu.sa) on the access list can open it, and every sign-in is logged.
+> **Updates are automatic.** Change files in `apps-script/` (or the sign-in page `index.html`) and commit to `main`. GitHub Actions then:
+> 1. **Raises the version by 0.1** if you didn't, and syncs it in Code.gs, Index.html, the sign-in page, README and CHANGELOG.
+> 2. **Checks** the files.
+> 3. **Deploys** to Apps Script on the same /exec URL.
+> 4. **Creates a Release** `vX.Y`.
+>
+> See **AUTODEPLOY.md**. Edit the server code only in this repo from now on: each deployment replaces the Apps Script project's files with the repo's copy.
 
 ```
 ictsru.github.io/daily/  →  Google sign-in (@sr.edu.sa)  →  Apps Script Web App (Daily Check app)

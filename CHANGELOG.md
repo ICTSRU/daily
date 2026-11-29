@@ -1,5 +1,91 @@
 # Changelog — ICTD Daily Check Report
 
+## v3.8 — 2026-11-29 — Automatic versioning and deployment from GitHub
+### Pipeline (`.github/workflows/deploy-apps-script.yml`, autodeploy v1.0)
+- Every push to `main` that changes `apps-script/`, `index.html` or `assets/` is deployed to Apps Script automatically. It updates the **same /exec URL**, using the `CLASPRC_JSON`, `SCRIPT_ID` and `DEPLOYMENT_ID` secrets.
+- **Automatic version number:** if the version wasn't raised since the last release, the pipeline raises it by 0.1 (x.9 → (x+1).0). The new number goes into Code.gs, Index.html, the sign-in page and README, plus a new CHANGELOG entry taken from the commit message. A version you raise yourself is kept, but it must be higher than the last release.
+- **Checks before deploying:**
+  - All version markers agree.
+  - `Code.gs` syntax is valid.
+  - `Index`, `AppStyles` and `AppScript` are complete (END OF line present).
+- **Release:** each deployment creates tag `vX.Y` and a GitHub Release with that version's notes.
+- Manual run: Actions ▸ Deploy Apps Script ▸ Run workflow. Optionally tick "Raise the version by 0.1".
+- Helper script: `.github/scripts/version.py` (`current` · `next` · `set` · `check`).
+### Repo layout
+- Server files are now in `apps-script/`: `Code.gs`, `Index`, `AppStyles`, `AppScript`, `Logos`, `Denied`.
+- The old root `Code.gs` (v2.5) and the old n8n workflow were moved to `archive/`.
+- `n8n/` updated to reminder v1.8 · email design v1.6. `sheet-headers.csv` now includes `SavedBy` and `Files`.
+### Privacy
+- `DEFAULT_ALLOWED` in `Code.gs` is now empty because this repo is public. The live access list stays in the **AllowedUsers** tab of the Sheet, so nobody's access changes.
+### App
+- Same features as v3.7 (Documents for DSSC · AAU · NSU). The version shown in the app and on the sign-in page is now 3.8.
+
+## v3.7 — 2026-11-18 — Documents (PDF · Word · Excel) for every unit
+### Submit form
+- New **Documents** panel below *Screenshots / Images*, shown for **DSSC, AAU and NSU**. Images remain NSU-only.
+- **Add document** opens a multi-file picker. You can also drag files anywhere onto the panel.
+- Accepted types:
+  - `.pdf`
+  - `.doc` / `.docx`
+  - `.xls` / `.xlsx` / `.xlsm`
+  - `.csv`
+- Other file types are refused with a message.
+- Each document has a colour-coded icon (PDF red · Word blue · Excel green), an editable description (defaults to the file name), its size, an open link, **Replace** and **✕ remove**.
+- Upload limit is 10 MB per file (2 MB in browser-only mode).
+- **Save** waits while a document is still uploading.
+- **Open / edit** and **Copy to today** keep the documents. A new day starts with none.
+### Dashboard & Daily Report
+- The unit card shows **Documents (n)** as clickable chips.
+- The Daily Report has an **Attached Documents** block for each unit that attached files. The chips print in colour.
+- Links open the Drive preview, shared view-only inside sr.edu.sa.
+### Storage (Apps Script)
+- New Sheet column **Files** (JSON: title, name, id, url, mime, size). It is added automatically to the existing *Daily* tab on the first save.
+- `apiUpload` accepts `kind: 'file'`. The MIME type is set on the server from an allow-list by file extension, so other file types are rejected even if a browser sends them.
+- Files are stored in the same Drive folder as the images: **ICTD Daily Check - Attachments/<date>/**.
+- `APP_VERSION` is 3.7.
+### Unchanged
+- GitHub sign-in page (v3.6), n8n reminder (v1.8), `Logos.html`.
+
+## v3.6 — 2026-10-24 — SRU Brand Kit v1.0 applied
+Linked (not copied) from `https://ictsru.github.io/brand/`, so future kit updates restyle the platform automatically.
+### App (Apps Script — `Index`, `AppStyles`, `Code.gs`)
+- **White brand bar** (`.sru-brandbar`) with the ICTD and SRU logos at 40 px. The logos moved out of the purple header.
+- **Header band** now uses `.sru-tech-bg`: the animated network on a purple → blue gradient, with a blue bottom line. It shows the title, version, date and signed-in account.
+- **Footer** now uses `.sru-footer .sru-tech-bg-dark`: the "For Support: Dial * or servicedesk@sr.edu.sa" box, the version line and the ITOC badge.
+- Logos load from the kit. If the kit can't be reached, the page falls back to the embedded copies in `Logos.html` and its own plain purple.
+- On phones, extra space under the footer keeps the back-to-top button from covering the ITOC badge.
+- Printing is unchanged: the bands and footer are hidden and the Daily Report prints clean.
+- `APP_VERSION` is 3.6, so the AccessLog records v3.6.
+- **Not changed:** `AppScript.html` (page logic) and `Logos.html`. They don't need re-pasting.
+### GitHub sign-in page (`github-landing/index.html`)
+- Same brand bar, network header band (title + version) and brand footer (support box + ITOC badge), plus the copyright line.
+- Logos load from the kit, with `assets/` as fallback.
+- Fixed: the kit bands no longer collapse in the page's full-height layout.
+### E-mail (n8n reminder v1.8 · email design v1.6)
+- Logos come from the kit (`brand/logos/`) at 40 px.
+- The header uses the kit gradient (#501e8c → #2b3f9e) with a solid #501e8c fallback and a blue bottom line.
+- New dark brand footer with the support box and ITOC badge.
+- No external CSS or animation, as the kit advises for e-mail.
+
+## v3.5 — 2026-10-22
+### n8n reminder v1.7 · email design v1.5
+- **New e-mail section "👥 Today's team availability & morning support"**: one card for each unit that has already saved today's report, showing:
+  - **Events / 7 AM support** (only when filled in)
+  - **Not available today**: name (reason), or "All team members available"
+  - **Submitted by … · saved DD Mon, HH:MM** (Riyadh time)
+- The text uses the same wording and format as the dashboard unit card.
+- Reads the existing `MorningSupport`, `NotAvailable` and `Timestamp` columns. No Sheet or Apps Script change.
+- The saved time is correct whether Google Sheets returns the timestamp as text or as a date serial number.
+- The section is hidden when no unit has submitted yet.
+### Unchanged
+- Apps Script (`Code.gs`, HTML files) and GitHub landing page stay at **v3.4**. **No redeploy needed.**
+
+## v3.4 — 2026-10-12
+### Fixed
+- "Uncaught SyntaxError: Failed to execute 'write' on 'Document': Unexpected token 'class'": Apps Script was altering the page script before it ran, most likely by converting HTML codes such as `&#39;` inside the JavaScript. **AppScript.html now carries the logic Base64-encoded** (letters and digits only, 900-character lines), so nothing can change it. The browser decodes and runs it unchanged, with errors reported against `AppScript.js` and its line numbers.
+### Added
+- `AppScript.js` (readable source of the page logic) in the package root, for review only; it is not pasted into Apps Script.
+
 ## v3.3 — 2026-10-12
 ### Fixed
 - The error reporter showed the general "did not load completely" message and hid the real script error. It now keeps and shows the **first real error, with line:column and stack**. The watchdog adds to it instead of replacing it.

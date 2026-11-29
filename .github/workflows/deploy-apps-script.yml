@@ -1,0 +1,156 @@
+# ICTD Daily Check Report — automatic versioning + Apps Script deployment · autodeploy v1.0 (based on SOP autodeploy v1.3)
+#
+# Every push to main that changes the app (apps-script/**, index.html, assets/**) — or a manual "Run workflow":
+#   1. Version   – if the version was NOT raised since the last release, it is raised by 0.1 automatically
+#                  (x.9 → (x+1).0) in Code.gs, Index.html, index.html, README and a new CHANGELOG entry, then committed.
+#                  If you raised it yourself, your number is kept (it must be higher than the last release).
+#   2. Checks    – all version markers agree · Code.gs syntax · HTML files complete (END OF markers).
+#   3. Deploy    – clasp pushes apps-script/ and moves the EXISTING web-app deployment to the new version
+#                  (the /exec URL never changes).
+#   4. Release   – tag vX.Y + GitHub Release with that version's CHANGELOG notes.
+# Secrets (Settings ▸ Secrets and variables ▸ Actions): CLASPRC_JSON · SCRIPT_ID · DEPLOYMENT_ID
+name: Deploy Apps Script
+
+on:
+  push:
+    branches: [main]
+    paths: ['apps-script/**', 'index.html', 'assets/**', '.github/workflows/deploy-apps-script.yml', '.github/scripts/**']
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Raise the version by 0.1 before deploying'
+        type: boolean
+        default: false
+
+concurrency: apps-script-deploy
+
+permissions:
+  contents: write     # commit the version bump, push the tag, create the release
+  pages: write        # ask GitHub Pages to rebuild after the bot commit
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SCRIPT_ID: ${{ secrets.SCRIPT_ID || vars.SCRIPT_ID }}
+      DEPLOYMENT_ID: ${{ secrets.DEPLOYMENT_ID || vars.DEPLOYMENT_ID }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      # ---------------------------------------------------------------- 1. Version
+      - name: Version — raise automatically if needed
+        id: ver
+        env:
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+          MANUAL_BUMP: ${{ inputs.bump }}
+        run: |
+          V=.github/scripts/version.py
+          CUR=$(python3 $V current)
+          LAST=$(git tag -l 'v[0-9]*.[0-9]' | sed 's/^v//' | sort -t. -k1,1n -k2,2n | tail -1)
+          echo "Version in Code.gs: v$CUR · last release: $( [ -n "$LAST" ] && echo "v$LAST" || echo none )"
+          NEW=$CUR
+          if [ -n "$LAST" ]; then
+            CMP=$(python3 $V compare "$LAST" "$CUR")
+            if [ "$CMP" = "down" ]; then
+              echo "::error::Code.gs says v$CUR but v$LAST is already released. Upload the newest files, or set APP_VERSION above $LAST."; exit 1
+            fi
+            if [ "$CMP" = "same" ] && [ "${{ github.event_name }}" = "push" ]; then NEW=$(python3 $V next "$CUR"); fi
+          fi
+          if [ "$MANUAL_BUMP" = "true" ] && [ "$NEW" = "$CUR" ]; then NEW=$(python3 $V next "$CUR"); fi
+          NOTE="${COMMIT_MSG:-Manual run}"
+          python3 $V set "$NEW" "$NOTE"
+          python3 $V check
+          echo "version=$NEW" >> "$GITHUB_OUTPUT"
+          if [ "$NEW" != "$CUR" ]; then echo "Raised automatically: v$CUR → v$NEW"; fi
+
+      # ---------------------------------------------------------------- 2. Checks
+      - name: Checks — Code.gs syntax and complete HTML files
+        run: |
+          cp apps-script/Code.gs /tmp/code-check.js && node --check /tmp/code-check.js
+          for f in Index AppStyles AppScript; do
+            grep -q "<!-- END OF $f.html v" "apps-script/$f.html" || { echo "::error::apps-script/$f.html looks incomplete (END OF line missing)"; exit 1; }
+          done
+          echo "Checks passed"
+
+      - name: Commit the version update
+        id: commit
+        run: |
+          VER=${{ steps.ver.outputs.version }}
+          if git diff --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "v$VER — version markers and CHANGELOG (auto) [skip ci]"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      # ---------------------------------------------------------------- 3. Deploy
+      - name: Install clasp (pinned)
+        run: npm install -g @google/clasp@2.4.2
+
+      - name: Credentials
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: |
+          miss=""
+          [ -n "$CLASPRC_JSON" ]  || miss="$miss CLASPRC_JSON"
+          [ -n "$SCRIPT_ID" ]     || miss="$miss SCRIPT_ID"
+          [ -n "$DEPLOYMENT_ID" ] || miss="$miss DEPLOYMENT_ID"
+          if [ -n "$miss" ]; then echo "::error::Missing repository secret(s):$miss — add them in Settings > Secrets and variables > Actions (exact names)"; exit 1; fi
+          echo "$CLASPRC_JSON" | grep -q '"refresh_token"' || { echo "::error::CLASPRC_JSON does not contain refresh_token — paste the whole content of .clasprc.json"; exit 1; }
+          printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
+
+      - name: Keep the live project's manifest (appsscript.json)
+        run: |
+          mkdir -p /tmp/live && cd /tmp/live
+          printf '{"scriptId":"%s"}' "$SCRIPT_ID" > .clasp.json
+          clasp pull
+          echo "Files in the live project before the update:"; ls -1
+          cp appsscript.json "$GITHUB_WORKSPACE/apps-script/appsscript.json"
+
+      - name: Push files (Code, Index, AppStyles, AppScript, Logos, Denied)
+        working-directory: apps-script
+        run: |
+          printf '{"scriptId":"%s","rootDir":"."}' "$SCRIPT_ID" > .clasp.json
+          clasp push --force
+
+      - name: New version on the same deployment (URL unchanged)
+        working-directory: apps-script
+        run: |
+          VER=${{ steps.ver.outputs.version }}
+          clasp deploy -i "$DEPLOYMENT_ID" -d "v$VER · ${GITHUB_SHA::7}"
+
+      # ---------------------------------------------------------------- 4. Release
+      - name: Tag and GitHub Release
+        run: |
+          VER=${{ steps.ver.outputs.version }}
+          if git rev-parse -q --verify "refs/tags/v$VER" >/dev/null; then echo "Tag v$VER already exists — redeployed only"; exit 0; fi
+          python3 - "$VER" > /tmp/notes.md <<'PY'
+          import re, sys
+          v = sys.argv[1]; log = open('CHANGELOG.md', encoding='utf-8').read()
+          m = re.search(r'^## v' + re.escape(v) + r'\b.*?(?=^## v|\Z)', log, re.M | re.S)
+          print(m.group(0).split('\n', 1)[1].strip() if m else 'Deployed v' + v)
+          PY
+          git tag "v$VER" && git push origin "v$VER"
+          gh release create "v$VER" --title "ICTD Daily Check v$VER" --notes-file /tmp/notes.md --verify-tag
+
+      - name: Rebuild GitHub Pages (sign-in page shows the new version)
+        if: steps.commit.outputs.changed == 'true'
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" >/dev/null && echo "Pages rebuild requested" || echo "::notice::Pages will refresh on the next push"
+
+      - name: Summary
+        run: |
+          VER=${{ steps.ver.outputs.version }}
+          {
+            echo "### ✅ ICTD Daily Check v$VER deployed (same /exec URL)"
+            echo "- Apps Script: new version on deployment \`${DEPLOYMENT_ID:0:12}…\`"
+            echo "- Release: [v$VER](${{ github.server_url }}/${{ github.repository }}/releases/tag/v$VER)"
+            [ "${{ steps.commit.outputs.changed }}" = "true" ] && echo "- Version markers / CHANGELOG updated automatically"
+          } >> "$GITHUB_STEP_SUMMARY"

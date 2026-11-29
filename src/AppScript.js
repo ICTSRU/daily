@@ -827,7 +827,7 @@ async function uploadFile(i, file){
 /* v4.0 — fixed DSSC roster: these rows always appear, with their extension filled in and locked.
    To change a person or an extension, edit this list (the pipeline deploys it). Extra rows can still be added in the form. */
 const DSSC_PHONE_TEAM = [
-  {n:'Mohamed Hassanein',   x:'1430'},
+  {n:'Mohamed Hassanein',   x:'1414'},
   {n:'Ammar Al Rowedan',    x:'1418'},
   {n:'Nayed Alrashidi',     x:'1419'},
   {n:'Abd Alazez Al Awaji', x:'1417'},
@@ -835,7 +835,7 @@ const DSSC_PHONE_TEAM = [
   {n:'Asma Alolayan',       x:'7951'},
   {n:'Shatha Albusayli',    x:'7953'},
   {n:'Inshrah Almutairi',   x:'7952'},
-  {n:'Suraj',               x:'1425'},
+  {n:'Suraj',               x:'1428'},
   {n:'Moustfa',             x:'1444'}
 ];
 const rosterOf = n => DSSC_PHONE_TEAM.find(m=>m.n.toLowerCase()===String(n||'').trim().toLowerCase());

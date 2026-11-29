@@ -1,5 +1,9 @@
 # Changelog — ICTD Daily Check Report
 
+## v4.1 — 2026-11-29 — DSSC phone extensions corrected
+- Mohamed Hassanein: **1414** (was 1430)
+- Suraj: **1428** (was 1425)
+
 ## v4.0 — 2026-11-29 — Fixed DSSC phone roster with extensions
 - **Cisco Handheld Phones** now always lists the fixed DSSC roster, with each extension filled in and locked:
 

@@ -842,6 +842,7 @@ const rosterOf = n => DSSC_PHONE_TEAM.find(m=>m.n.toLowerCase()===String(n||'').
 const PHONE_ST = [
   {s:'Working',                       c:'ok'},
   {s:'Battery / charging issue',      c:'warn'},
+  {s:'Not charging',                  c:'warn'},
   {s:'No signal / registration issue',c:'warn'},
   {s:'Damaged / not working',         c:'bad'},
   {s:'Under repair / replacement',    c:'bad'},

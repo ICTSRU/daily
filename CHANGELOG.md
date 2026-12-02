@@ -1,5 +1,8 @@
 # Changelog — ICTD Daily Check Report
 
+## v4.2 — 2026-12-02 — New phone status "Not charging"
+- Cisco Handheld Phones: added **Not charging** to the status list, after *Battery / charging issue*. It is shown in amber as an issue and is counted under "issue" in the summary, on the dashboard, in the Daily Report and in the 08:15 e-mail.
+
 ## v4.1 — 2026-11-29 — DSSC phone extensions corrected
 - Mohamed Hassanein: **1414** (was 1430)
 - Suraj: **1428** (was 1425)

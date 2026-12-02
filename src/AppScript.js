@@ -19,8 +19,8 @@ const STATUSES = ['Normal','Minor','Major','Critical'];
 const RANK = {Normal:0, Minor:1, Major:2, Critical:3};
 const ST_COLOR = {Normal:'var(--green)', Minor:'var(--amber)', Major:'var(--orange)', Critical:'var(--red)'};
 
-const TEAM_NAMES = ['Abd Alazez Al Awaji','Ammar Al Rowedan','Atef Elnadi','Azzam Al Aqeel','Mohamed ElMahdy',
-  'Mohamed Hassanein','Mohamed Nawaz','Mohamed Saleh','Nayed Alrashidi'];
+const TEAM_NAMES = ['Abd Alazez Al Awaji','Ammar Al Rowedan','Asma Alolayan','Atef Elnadi','Azzam Al Aqeel','Inshrah Almutairi',
+  'Mohamed ElMahdy','Mohamed Hassanein','Mohamed Nawaz','Mohamed Saleh','Nayed Alrashidi','Shatha Albusayli'];
 
 /* ---------- Unit checklists (edit here to add / rename services) ---------- */
 const I = (g,n,u,extra) => Object.assign({g, n, u:u||'', a:'', s:'Normal', t:'', e:''}, extra||{});

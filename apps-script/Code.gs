@@ -1,6 +1,6 @@
 /**
  * =====================================================================
- *  ICTD Daily Check Report — v4.2  (built on SRU Secure Access Kit v1.4 · SRU Brand Kit v1.0)
+ *  ICTD Daily Check Report — v4.3  (built on SRU Secure Access Kit v1.4 · SRU Brand Kit v1.0)
  *  Access: Sulaiman Al Rajhi University Google accounts (@sr.edu.sa) on the AllowedUsers list
  *  ICTD — ITOC
  * ---------------------------------------------------------------------
@@ -18,7 +18,7 @@
 /* ▼▼▼ CONFIG ▼▼▼ */
 const APP_NAME       = 'تقرير الفحص اليومي';
 const APP_NAME_EN    = 'ICTD Daily Check Report';
-const APP_VERSION    = '4.2';
+const APP_VERSION    = '4.3';
 const ALLOWED_DOMAIN = 'sr.edu.sa';
 const FAVICON_URL    = 'https://ictsru.github.io/ITOC/assets/itoc-logo.png';
 

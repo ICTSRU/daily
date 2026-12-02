@@ -1,5 +1,13 @@
 # Changelog — ICTD Daily Check Report
 
+## v4.3 — 2026-12-02 — Team list: three members added
+- Added **Shatha Albusayli**, **Asma Alolayan** and **Inshrah Almutairi** to the team list (`TEAM_NAMES`). They now appear in every team dropdown:
+  - Submitted by
+  - Events / 7 AM Morning Support
+  - Team Members Not Available Today
+  - Extra rows in Cisco Handheld Phones
+- Rows saved earlier with these names typed under "Other" now show them as normal list entries.
+
 ## v4.2 — 2026-12-02 — New phone status "Not charging"
 - Cisco Handheld Phones: added **Not charging** to the status list, after *Battery / charging issue*. It is shown in amber as an issue and is counted under "issue" in the summary, on the dashboard, in the Daily Report and in the 08:15 e-mail.
 

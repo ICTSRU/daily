@@ -1,5 +1,11 @@
 # Changelog — ICTD Daily Check Report
 
+## v4.4 — 2026-12-02 — Atef Elnadi removed from the team lists
+- Removed **Atef Elnadi** from the team list (`TEAM_NAMES`), so he no longer appears in any dropdown: Submitted by, Morning Support, Not Available Today, extra phone rows.
+- Removed his e-mail from the sign-in name map, so his name is no longer filled in automatically.
+- The **NSU** unit's default owner is now **Mohamed Nawaz**, matching the NOC & SOC owner in the 08:15 e-mail.
+- Reports saved earlier keep his name as recorded.
+
 ## v4.3 — 2026-12-02 — Team list: three members added
 - Added **Shatha Albusayli**, **Asma Alolayan** and **Inshrah Almutairi** to the team list (`TEAM_NAMES`). They now appear in every team dropdown:
   - Submitted by

@@ -19,7 +19,7 @@ const STATUSES = ['Normal','Minor','Major','Critical'];
 const RANK = {Normal:0, Minor:1, Major:2, Critical:3};
 const ST_COLOR = {Normal:'var(--green)', Minor:'var(--amber)', Major:'var(--orange)', Critical:'var(--red)'};
 
-const TEAM_NAMES = ['Abd Alazez Al Awaji','Ammar Al Rowedan','Asma Alolayan','Atef Elnadi','Azzam Al Aqeel','Inshrah Almutairi',
+const TEAM_NAMES = ['Abd Alazez Al Awaji','Ammar Al Rowedan','Asma Alolayan','Azzam Al Aqeel','Inshrah Almutairi',
   'Mohamed ElMahdy','Mohamed Hassanein','Mohamed Nawaz','Mohamed Saleh','Nayed Alrashidi','Shatha Albusayli'];
 
 /* ---------- Unit checklists (edit here to add / rename services) ---------- */
@@ -80,7 +80,7 @@ const UNITS = [
     ]},
   // v3.4 — Network and Security Unit (from the "Daily Health Check Report" email of the Network & Security Unit)
   { code:'NSU', label:'Network and Security Unit', name:'NSU — Network and Security Unit', color:'var(--noc)', icon:'shield-check',
-    ssl:false, events:false, owner:'Atef Elnadi', images:true,
+    ssl:false, events:false, owner:'Mohamed Nawaz', images:true,
     template:[
       I('Internet-WAN','STC Link',''),
       I('Internet-WAN','Mobily Link',''),
@@ -197,7 +197,7 @@ const ME_EMAIL = String(BOOT.email || '').toLowerCase();
 // signed-in account -> name in the team list (used as the default "Submitted By")
 const EMAIL_NAMES = {
   'm.elmahdy@sr.edu.sa':'Mohamed ElMahdy', 'm.omar@sr.edu.sa':'Mohamed Hassanein', 'm.saleh@sr.edu.sa':'Mohamed Saleh',
-  'n.nawaz@sr.edu.sa':'Mohamed Nawaz', 'a.elnadi@sr.edu.sa':'Atef Elnadi', 'a.alrowedan@sr.edu.sa':'Ammar Al Rowedan',
+  'n.nawaz@sr.edu.sa':'Mohamed Nawaz', 'a.alrowedan@sr.edu.sa':'Ammar Al Rowedan',
   'n.alrashidi@sr.edu.sa':'Nayed Alrashidi', 'a.alawaji@sr.edu.sa':'Abd Alazez Al Awaji', 'a.alaqeel@sr.edu.sa':'Azzam Al Aqeel'
 };
 const ME_NAME = EMAIL_NAMES[ME_EMAIL] || '';

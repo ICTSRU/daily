@@ -1,5 +1,14 @@
 # Changelog — ICTD Daily Check Report
 
+## v4.9 — 2026-12-03 — Reminder before saving without tasks
+- **Save Daily Check** now shows a large bilingual banner when **Main Tasks Today** or **Hot Issues Yesterday** is empty:
+  «برجاء التأكد من إضافة مهام اليوم وأهم مهام الأمس قبل الحفظ». It lists the empty field(s).
+- Two choices:
+  1. **تمت الإضافة — قم بالحفظ** (Already added — save now): saves straight away.
+  2. **سأقوم بإضافتها الآن** (I'll add them now): closes the banner, scrolls to **Daily Summary & Team**, highlights the empty field(s) and puts the cursor in the first one. *Esc* does the same.
+- When both lists have entries, saving works exactly as before.
+- Permission errors from the server, e.g. a viewer trying to save, are now shown as they are instead of "Could not save".
+
 ## v4.8 — 2026-12-03 — Users & Permissions panel (لوحة المستخدمين والصلاحيات)
 ### Roles (checked on the server for every action)
 | Role | Can do |

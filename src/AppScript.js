@@ -1133,11 +1133,51 @@ $('btn-submit').onclick = async ()=>{
       toast('Cisco Handheld Phones: set a status for '+miss.map(x=>x.n).join(', ')+' (or use “All working”).'); return;
     }
   }
+  // v4.9 — reminder when Main Tasks Today / Hot Issues Yesterday are empty
+  const empty = [!rec.tasks.length && 'tasks', !rec.hot.length && 'hot'].filter(Boolean);
+  if(empty.length && !(await confirmSummary(empty))) return;
   const btn = $('btn-submit'); btn.disabled = true;
   try{ await saveRecord(rec); dirty=false; toast('Saved'+(LOCAL_MODE?'':' to Google Sheet')+': '+unitBy(unit).label+' — '+fmtDay(date,true)+' ('+rec.status+')'); loadFormFor(); }
-  catch(e){ toast('Could not save. Please try again.'); }
+  catch(e){ toast(e && /غير مصرح|permission|read-only/i.test(e.message) ? e.message : 'Could not save. Please try again.'); }
   btn.disabled = false;
 };
+
+/* v4.9 — large reminder banner before saving without tasks / hot issues.
+   Resolves true  → "تمت الإضافة — قم بالحفظ" (save now)
+            false → "سأقوم بإضافتها الآن" (back to Daily Summary & Team, empty field highlighted) */
+const SUMMARY_FIELDS = {
+  tasks: {list:'list-tasks', ar:'مهام اليوم الرئيسية', en:'Main Tasks Today'},
+  hot:   {list:'list-hot',   ar:'أهم مهام / مسائل الأمس', en:'Hot Issues Yesterday'}
+};
+function confirmSummary(empty){
+  return new Promise(resolve=>{
+    const ov = $('sum-confirm');
+    $('sc-fields').innerHTML = empty.map(k=>`<li><b>${SUMMARY_FIELDS[k].ar}</b> <span class="sc-en-name" dir="ltr">${SUMMARY_FIELDS[k].en}</span> <span class="sc-empty">فارغة · empty</span></li>`).join('');
+    ov.hidden = false; document.body.classList.add('modal-open');
+    const done = ok=>{
+      ov.hidden = true; document.body.classList.remove('modal-open'); document.removeEventListener('keydown', key);
+      $('sc-save').onclick = $('sc-add').onclick = null;
+      if(!ok) goToSummary(empty);
+      resolve(ok);
+    };
+    const key = e=>{ if(e.key==='Escape') done(false); };
+    $('sc-save').onclick = ()=>done(true);
+    $('sc-add').onclick  = ()=>done(false);
+    document.addEventListener('keydown', key);
+    setTimeout(()=>$('sc-add').focus(), 30);
+  });
+}
+function goToSummary(empty){
+  const panel = document.querySelector('.extras-panel'); if(!panel) return;
+  panel.scrollIntoView({behavior:'smooth', block:'start'});
+  empty.forEach(k=>{
+    const list = $(SUMMARY_FIELDS[k].list), box = list.closest('div') || list;
+    box.classList.remove('need-fill'); void box.offsetWidth; box.classList.add('need-fill');
+    setTimeout(()=>box.classList.remove('need-fill'), 4000);
+  });
+  const first = $(SUMMARY_FIELDS[empty[0]].list).querySelector('input');
+  setTimeout(()=>{ if(first) first.focus({preventScroll:true}); else { const add = document.querySelector(`.btn-add[data-target="${SUMMARY_FIELDS[empty[0]].list}"]`); if(add) add.focus({preventScroll:true}); } }, 450);
+}
 
 /* =====================================================================
    DASHBOARD

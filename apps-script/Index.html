@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ICTD Daily Check Report — v4.8</title>
+<title>ICTD Daily Check Report — v4.9</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -49,7 +49,7 @@ setTimeout(function(){ if(!window.__appReady) window.__pageErr('the page script 
 <div class="topbar sru-tech-bg">
   <div class="brand">
     <div>
-      <h1>ICTD Daily Check Report <span class="version-badge">v4.8</span></h1>
+      <h1>ICTD Daily Check Report <span class="version-badge">v4.9</span></h1>
       <p class="sub">Sulaiman Al Rajhi University — Executive Directorate of Communications &amp; Information Technology</p>
     </div>
   </div>
@@ -290,9 +290,25 @@ setTimeout(function(){ if(!window.__appReady) window.__pageErr('the page script 
 <!-- v3.6 — SRU Brand Kit footer -->
 <footer class="sru-footer sru-tech-bg-dark no-print"><div class="in">
   <div class="sru-support"><b>For Support:</b> Dial <span class="star" aria-label="star">*</span> <span class="or">or</span> Send email to: <a href="mailto:servicedesk@sr.edu.sa">servicedesk@sr.edu.sa</a></div>
-  <div class="footer-version">ICTD Daily Check Report — Version 4.8 · Sulaiman Al Rajhi University</div>
+  <div class="footer-version">ICTD Daily Check Report — Version 4.9 · Sulaiman Al Rajhi University</div>
   <a class="sru-itoc" href="https://ictsru.github.io/ITOC/#forms" target="_blank" rel="noopener noreferrer" title="ITOC — IT Operations Center · Forms"><img src="https://ictsru.github.io/brand/logos/itoc-logo.png" data-fallback="itoc" alt="ITOC — IT Operations Center"></a>
 </div></footer>
+
+<!-- v4.9 — reminder before saving without Main Tasks Today / Hot Issues Yesterday -->
+<div class="sc-overlay no-print" id="sum-confirm" hidden role="dialog" aria-modal="true" aria-labelledby="sc-title" aria-describedby="sc-msg">
+  <div class="sc-box">
+    <div class="sc-band"><span class="sc-ic">!</span><div><h3 id="sc-title">تنبيه قبل الحفظ</h3><p dir="ltr">Before you save</p></div></div>
+    <div class="sc-body" dir="rtl">
+      <p class="sc-msg" id="sc-msg">برجاء التأكد من إضافة <b>مهام اليوم</b> و<b>أهم مهام الأمس</b> قبل الحفظ.</p>
+      <p class="sc-en" dir="ltr">Please make sure today's main tasks and yesterday's hot issues are added before saving.</p>
+      <ul class="sc-fields" id="sc-fields"></ul>
+    </div>
+    <div class="sc-actions" dir="rtl">
+      <button type="button" class="sc-btn save" id="sc-save"><span class="n">1</span><span><b>تمت الإضافة — قم بالحفظ</b><small dir="ltr">Already added — save now</small></span></button>
+      <button type="button" class="sc-btn add" id="sc-add"><span class="n">2</span><span><b>سأقوم بإضافتها الآن</b><small dir="ltr">I'll add them now — back to Daily Summary &amp; Team</small></span></button>
+    </div>
+  </div>
+</div>
 
 <button id="btn-top" class="no-print" title="Back to top" aria-label="Back to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></button>
 <div class="toast" id="toast"></div>
@@ -311,4 +327,4 @@ setTimeout(function(){ if(!window.__appReady) window.__pageErr('the page script 
 <?!= include('AppScript') ?>
 </body>
 </html>
-<!-- END OF Index.html v4.8 -->
+<!-- END OF Index.html v4.9 -->

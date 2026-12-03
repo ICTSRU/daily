@@ -964,23 +964,35 @@ async function usersApi(fn, arg){
 }
 const unitsTxt = u => (!u || !u.length || u.includes('ALL')) ? 'All units' : u.join(' · ');
 function fmtLast(t){ if(!t) return '<span class="muted">Never</span>'; const d = new Date(t); return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})+' · '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false}); }
+/* v5.0 — unit toggles: pick any unit directly; ticking a unit clears "All", ticking "All" clears the units,
+   and an empty choice falls back to "All" */
 function unitBoxes(units, dis){
   const all = !units || !units.length || units.includes('ALL');
-  return `<div class="u-units" role="group" aria-label="Units"><label class="u-chk all"><input type="checkbox" data-u="ALL"${all?' checked':''}${dis?' disabled':''}> All</label>${
-    UNITS.map(x=>`<label class="u-chk"><input type="checkbox" data-u="${x.code}"${(!all&&units.includes(x.code))?' checked':''}${(dis||all)?' disabled':''}> ${x.code}</label>`).join('')}</div>`;
+  return `<div class="u-units" role="group" aria-label="Units this user can edit">${
+    UNITS.map(x=>`<label class="u-chk" title="${esc(x.name)}"><input type="checkbox" data-u="${x.code}"${(!all&&units.includes(x.code))?' checked':''}${dis?' disabled':''}><span>${x.code}</span></label>`).join('')
+  }<label class="u-chk all" title="All units"><input type="checkbox" data-u="ALL"${all?' checked':''}${dis?' disabled':''}><span>All</span></label></div>`;
+}
+function syncUnitBoxes(group, changed){
+  const boxes = [...group.querySelectorAll('input[data-u]')], allB = boxes.find(b=>b.dataset.u==='ALL'), units = boxes.filter(b=>b.dataset.u!=='ALL');
+  if(changed === allB){ if(allB.checked) units.forEach(b=>b.checked=false); }
+  else if(changed && changed.checked) allB.checked = false;
+  if(!units.some(b=>b.checked) && !allB.checked){ allB.checked = true; if(changed) toast('No unit selected — set to All units'); }
+  if(units.length && units.every(b=>b.checked)){ units.forEach(b=>b.checked=false); allB.checked = true; }
+  return allB.checked ? ['ALL'] : units.filter(b=>b.checked).map(b=>b.dataset.u);
 }
 async function loadUsers(){
   $('u-list').innerHTML = '<div class="empty-note"><i data-lucide="loader"></i> Loading users…</div>'; icons();
   try{ const out = await usersApi('apiUsersList'); usersData = out.users||[]; usersDirty.clear(); renderUsers(); }
   catch(e){ $('u-list').innerHTML = `<div class="empty-note err"><i data-lucide="alert-triangle"></i> ${esc(e.message)}</div>`; icons(); }
 }
+function updateSaveAll(){ const b = $('u-saveall'); if(!b) return; b.hidden = !usersDirty.size; $('u-dirty-n').textContent = usersDirty.size; }
 function renderUsers(){
   const q = $('u-search').value.trim().toLowerCase(), rf = $('u-role').value;
   const list = usersData.filter(u=>(!rf || (rf==='inactive' ? !u.active : u.role===rf)) && (!q || (u.name+' '+u.email+' '+u.notes).toLowerCase().includes(q)));
   const c = r => usersData.filter(u=>u.role===r && u.active).length;
   $('u-stats').innerHTML = `<span class="pill st-None">${usersData.length} users</span><span class="pill ur-admin">${c('admin')} admin</span><span class="pill ur-editor">${c('editor')} editor</span><span class="pill ur-viewer">${c('viewer')} viewer</span>`+
     (usersData.some(u=>!u.active)?`<span class="pill st-Critical">${usersData.filter(u=>!u.active).length} inactive</span>`:'');
-  $('u-list').innerHTML = list.length ? `<div class="tbl-wrap"><table class="tbl u-tbl"><thead><tr><th>#</th><th>Name</th><th>E-mail</th><th>Role</th><th>Units (Editor)</th><th>Active</th><th>Last sign-in</th><th>Notes</th><th></th></tr></thead><tbody>${
+  $('u-list').innerHTML = list.length ? `<div class="tbl-wrap"><table class="tbl u-tbl"><thead><tr><th>#</th><th>Name</th><th>E-mail</th><th>Role</th><th>Units — can edit</th><th>Active</th><th>Last sign-in</th><th>Notes</th><th></th></tr></thead><tbody>${
     list.map((u,i)=>{ const lock = u.owner || u.email===ME_EMAIL, dirtyRow = usersDirty.has(u.email);
       return `<tr data-email="${esc(u.email)}" class="${u.active?'':'off'}${dirtyRow?' dirty':''}">
       <td class="c">${i+1}</td>
@@ -994,29 +1006,29 @@ function renderUsers(){
       <td class="u-act"><button type="button" class="btn sm" data-save${dirtyRow?'':' disabled'} title="Save this user"><i data-lucide="save"></i> Save</button>${lock?'':`<button type="button" class="btn secondary sm danger" data-del title="Remove this user" aria-label="Remove"><i data-lucide="trash-2"></i><span class="u-x">✕</span></button>`}</td>
     </tr>`; }).join('')
   }</tbody></table></div>` : `<div class="empty-note"><i data-lucide="users"></i> ${usersData.length?'No user matches the filter.':'No users yet — add one or import the team directory.'}</div>`;
-  icons();
+  updateSaveAll(); icons();
 }
 function rowUser(tr){
   const u = Object.assign({}, usersData.find(x=>x.email===tr.dataset.email));
   u.name = tr.querySelector('[data-k="name"]').value.trim(); u.notes = tr.querySelector('[data-k="notes"]').value.trim();
   u.role = tr.querySelector('[data-k="role"]').value; u.active = tr.querySelector('[data-k="active"]').checked;
   const boxes = [...tr.querySelectorAll('.u-units input')];
-  if(boxes.length){ const all = boxes.find(b=>b.dataset.u==='ALL').checked; u.units = all ? ['ALL'] : boxes.filter(b=>b.checked && b.dataset.u!=='ALL').map(b=>b.dataset.u); if(!u.units.length) u.units=['ALL']; }
+  if(boxes.length) u.units = syncUnitBoxes(tr.querySelector('.u-units'));
   return u;
 }
 $('u-list').addEventListener('change', e=>{
   const tr = e.target.closest('tr[data-email]'); if(!tr) return;
-  if(e.target.dataset.u==='ALL') tr.querySelectorAll('.u-units input:not([data-u="ALL"])').forEach(b=>{ b.disabled = e.target.checked; if(e.target.checked) b.checked=false; });
+  if(e.target.dataset.u) syncUnitBoxes(tr.querySelector('.u-units'), e.target);
   const u = rowUser(tr), i = usersData.findIndex(x=>x.email===u.email);
   const roleChanged = usersData[i].role !== u.role; usersData[i] = Object.assign(usersData[i], u); usersDirty.add(u.email);
-  if(roleChanged) renderUsers(); else { tr.classList.add('dirty'); tr.querySelector('[data-save]').disabled = false; tr.classList.toggle('off', !u.active); }
+  if(roleChanged) renderUsers(); else { tr.classList.add('dirty'); tr.querySelector('[data-save]').disabled = false; tr.classList.toggle('off', !u.active); updateSaveAll(); }
 });
-$('u-list').addEventListener('input', e=>{ const tr = e.target.closest('tr[data-email]'); if(tr && e.target.matches('input[type="text"]')){ usersDirty.add(tr.dataset.email); tr.classList.add('dirty'); tr.querySelector('[data-save]').disabled=false; } });
+$('u-list').addEventListener('input', e=>{ const tr = e.target.closest('tr[data-email]'); if(tr && e.target.matches('input[type="text"]')){ const u = rowUser(tr); Object.assign(usersData.find(x=>x.email===u.email), u); usersDirty.add(tr.dataset.email); tr.classList.add('dirty'); tr.querySelector('[data-save]').disabled=false; updateSaveAll(); } });
 $('u-list').addEventListener('click', async e=>{
   const tr = e.target.closest('tr[data-email]'); if(!tr) return;
   if(e.target.closest('[data-save]')){
     const u = rowUser(tr); const b = e.target.closest('[data-save]'); b.disabled = true;
-    try{ await usersApi('apiUserSave', u); usersDirty.delete(u.email); Object.assign(usersData.find(x=>x.email===u.email), u); tr.classList.remove('dirty'); toast('Saved: '+(u.name||u.email)+' — '+ROLE_INFO[u.role].t+(u.role==='editor'?' · '+unitsTxt(u.units):'')); }
+    try{ await usersApi('apiUserSave', u); usersDirty.delete(u.email); Object.assign(usersData.find(x=>x.email===u.email), u); tr.classList.remove('dirty'); updateSaveAll(); toast('Saved: '+(u.name||u.email)+' — '+ROLE_INFO[u.role].t+(u.role==='editor'?' · '+unitsTxt(u.units):'')); }
     catch(err){ b.disabled = false; toast(err.message); }
   }
   if(e.target.closest('[data-del]')){
@@ -1027,15 +1039,24 @@ $('u-list').addEventListener('click', async e=>{
   }
 });
 ['u-search','u-role'].forEach(id=>$(id).addEventListener('input', renderUsers));
+// v5.0 — save every changed row in one call
+$('u-saveall').onclick = async ()=>{
+  const list = [...usersDirty].map(e=>usersData.find(x=>x.email===e)).filter(Boolean).map(u=>({email:u.email, name:u.name, role:u.role, units:u.units, active:u.active, notes:u.notes}));
+  if(!list.length) return;
+  const b = $('u-saveall'); b.disabled = true;
+  try{ await usersApi('apiUsersImport', list); usersDirty.clear(); renderUsers(); toast('Saved '+list.length+' user'+(list.length>1?'s':'')); }
+  catch(err){ toast(err.message); }
+  b.disabled = false;
+};
 $('u-refresh').onclick = ()=>{ if(usersDirty.size && !confirm('Discard unsaved changes?')) return; loadUsers(); };
 // ---- add user
 $('u-add').onclick = ()=>{ $('u-form').hidden = !$('u-form').hidden; if(!$('u-form').hidden){ $('nu-units').innerHTML = unitBoxes(['ALL'], false); $('nu-email').focus(); } };
 $('nu-role').onchange = ()=>{ $('nu-units-wrap').hidden = $('nu-role').value!=='editor'; };
-$('nu-units').addEventListener('change', e=>{ if(e.target.dataset.u==='ALL') $('nu-units').querySelectorAll('input:not([data-u="ALL"])').forEach(b=>{ b.disabled=e.target.checked; if(e.target.checked) b.checked=false; }); });
+$('nu-units').addEventListener('change', e=>{ if(e.target.dataset.u) syncUnitBoxes($('nu-units'), e.target); });
 $('nu-save').onclick = async ()=>{
-  const boxes = [...$('nu-units').querySelectorAll('input')], all = boxes.find(b=>b.dataset.u==='ALL').checked;
+  const nuUnits = syncUnitBoxes($('nu-units'));
   const u = {email:$('nu-email').value.trim().toLowerCase(), name:$('nu-name').value.trim(), role:$('nu-role').value, active:true, notes:$('nu-notes').value.trim(),
-    units: all ? ['ALL'] : boxes.filter(b=>b.checked&&b.dataset.u!=='ALL').map(b=>b.dataset.u)};
+    units: nuUnits};
   if(usersData.some(x=>x.email===u.email)){ toast(u.email+' is already on the list — edit the row instead.'); return; }
   try{ await usersApi('apiUserSave', u); toast('Added '+(u.name||u.email)+' as '+ROLE_INFO[u.role].t); ['nu-email','nu-name','nu-notes'].forEach(id=>$(id).value=''); $('u-form').hidden = true; loadUsers(); }
   catch(err){ toast(err.message); }
@@ -1075,7 +1096,7 @@ $('u-import-file').addEventListener('change', async e=>{
 function renderImport(){
   const n = importRows.filter(r=>r.pick).length;
   $('imp-count').textContent = n; $('imp-go').disabled = !n;
-  $('imp-list').innerHTML = `<div class="tbl-wrap"><table class="tbl u-tbl"><thead><tr><th><input type="checkbox" id="imp-all" aria-label="Select all"${importRows.filter(r=>r.state!=='noemail').every(r=>r.pick)?' checked':''}></th><th>Name</th><th>E-mail</th><th>Sector · Title</th><th>Role</th><th>Units (Editor)</th><th>Status</th></tr></thead><tbody>${
+  $('imp-list').innerHTML = `<div class="tbl-wrap"><table class="tbl u-tbl"><thead><tr><th><input type="checkbox" id="imp-all" aria-label="Select all"${importRows.filter(r=>r.state!=='noemail').every(r=>r.pick)?' checked':''}></th><th>Name</th><th>E-mail</th><th>Sector · Title</th><th>Role</th><th>Units — can edit</th><th>Status</th></tr></thead><tbody>${
     importRows.map((r,i)=>`<tr data-i="${i}" class="${r.state==='noemail'?'off':''}">
       <td class="c"><input type="checkbox" data-k="pick"${r.pick?' checked':''}${(r.state==='noemail'||r.owner)?' disabled':''}></td>
       <td><input type="text" data-k="name" value="${esc(r.name)}" list="team-list">${r.src!==r.name?`<div class="muted sm">in file: ${esc(r.src)}</div>`:''}</td>
@@ -1091,7 +1112,7 @@ $('imp-list').addEventListener('change', e=>{
   const tr = e.target.closest('tr[data-i]'); if(!tr) return; const r = importRows[+tr.dataset.i], k = e.target.dataset.k;
   if(k==='pick') r.pick = e.target.checked;
   if(k==='role'){ r.role = e.target.value; r.pick = true; return renderImport(); }
-  if(e.target.dataset.u){ if(e.target.dataset.u==='ALL' && e.target.checked) r.units=['ALL']; else { const b=[...tr.querySelectorAll('.u-units input')]; const all=b.find(x=>x.dataset.u==='ALL').checked; r.units = all?['ALL']:b.filter(x=>x.checked&&x.dataset.u!=='ALL').map(x=>x.dataset.u); if(!r.units.length) r.units=['ALL']; } r.pick = true; return renderImport(); }
+  if(e.target.dataset.u){ r.units = syncUnitBoxes(tr.querySelector('.u-units'), e.target); r.pick = true; return renderImport(); }
   renderImport();
 });
 $('imp-list').addEventListener('input', e=>{ const tr = e.target.closest('tr[data-i]'); if(tr && e.target.dataset.k==='name') importRows[+tr.dataset.i].name = e.target.value; });

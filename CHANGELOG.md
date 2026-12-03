@@ -1,5 +1,14 @@
 # Changelog — ICTD Daily Check Report
 
+## v5.0 — 2026-12-03 — Easier unit permissions per user
+- **Units — can edit** is now a row of toggles (DSSC · AAU · NSU · All), and every unit can be picked directly:
+  - Ticking a unit clears **All**; ticking **All** clears the units.
+  - Removing the last unit falls back to All.
+  - Ticking all three units becomes **All**.
+- Before, the units were disabled while *All* was ticked, so a unit couldn't be chosen without unticking All first.
+- **Save all changes (n)** in the toolbar saves every edited row in one step. Per-row **Save** still works.
+- The same toggles are used in **Add user** and in the team-directory import. The name field is wider, so names aren't cut off.
+
 ## v4.9 — 2026-12-03 — Reminder before saving without tasks
 - **Save Daily Check** now shows a large bilingual banner when **Main Tasks Today** or **Hot Issues Yesterday** is empty:
   «برجاء التأكد من إضافة مهام اليوم وأهم مهام الأمس قبل الحفظ». It lists the empty field(s).

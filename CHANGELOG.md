@@ -1,5 +1,8 @@
 # Changelog — ICTD Daily Check Report
 
+## v4.5 — 2026-12-03 — Absence reason "Late"
+- *Team Members Not Available Today*: added **Late** as the last option in the reason list. Use the note for the expected arrival time, e.g. "arriving 10:00".
+
 ## v4.4 — 2026-12-02 — Atef Elnadi removed from the team lists
 - Removed **Atef Elnadi** from the team list (`TEAM_NAMES`), so he no longer appears in any dropdown: Submitted by, Morning Support, Not Available Today, extra phone rows.
 - Removed his e-mail from the sign-in name map, so his name is no longer filled in automatically.

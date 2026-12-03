@@ -168,7 +168,7 @@ function nameOptions(sel){
 }
 function linesToList(t){ return String(t||'').split('\n').map(l=>l.replace(/^\s*\d+\.\s*/,'').trim()).filter(Boolean); }
 function listToLines(a){ return a.map((v,i)=>(i+1)+'. '+v).join('\n'); }
-const ABS_REASONS = ['Annual Leave','Sick Leave','Emergency Leave','Training / Course','Business Trip / Mission','Remote / Off-site','Other'];
+const ABS_REASONS = ['Annual Leave','Sick Leave','Emergency Leave','Training / Course','Business Trip / Mission','Remote / Off-site','Other','Late'];
 function absToLines(a){ return a.map((x,i)=>(i+1)+'. '+[x.n, x.r, x.t].filter(Boolean).join(' — ')).join('\n'); }
 function linesToAbs(t){ return linesToList(t).map(l=>{ const p=l.split(' — '); return {n:p[0]||'', r:p[1]||'', t:p.slice(2).join(' — ')}; }); }
 const OTHER = '__other__';

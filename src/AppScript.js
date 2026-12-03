@@ -987,6 +987,55 @@ $('d-today').onclick = ()=>{ dashDate = todayISO(); loadDashboard._picked = true
 $('d-refresh').onclick = ()=>loadDashboard(true);
 $('d-date').onchange = ()=>{ if($('d-date').value){ dashDate = $('d-date').value; loadDashboard._picked = true; loadDashboard(); } };
 
+/* ---------- v4.7 — KPI tile drill-down ---------- */
+let kpiOpen = '', kpiCtx = null;
+$('kpi-strip').addEventListener('click', e=>{
+  const t = e.target.closest('.kpi[data-k]'); if(!t) return;
+  kpiOpen = kpiOpen===t.dataset.k ? '' : t.dataset.k;
+  document.querySelectorAll('#kpi-strip .kpi').forEach(b=>{ const on = b.dataset.k===kpiOpen; b.classList.toggle('on', on); b.setAttribute('aria-expanded', on); });
+  renderKpiDetail();
+  if(kpiOpen) $('kpi-detail').scrollIntoView({behavior:'smooth', block:'nearest'});
+});
+function renderKpiDetail(){
+  const box = $('kpi-detail'); if(!box) return;
+  if(!kpiOpen || !kpiCtx){ box.hidden = true; box.innerHTML = ''; return; }
+  const {all, date, recs, ssl} = kpiCtx, day = fmtDay(date);
+  const rows = recs.flatMap(({u,r})=>r ? r.items.map(i=>({u, i})) : []);
+  let title = '', body = '', n = 0;
+  const empty = msg => `<div class="empty-note"><i data-lucide="info"></i> ${msg}</div>`;
+  const itemTable = (list, withStreak) => `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Status</th><th>Unit</th><th>Group</th><th>Service / Device</th><th>Note</th>${withStreak?'<th>Since</th>':''}</tr></thead><tbody>${
+    list.map(x=>{ const sk = withStreak ? streak(all, x.u.code, x.i.n, date) : null;
+      return `<tr><td class="c"><span class="pill st-${x.i.s}">${x.i.s}</span></td><td>${esc(x.u.label)}</td><td>${esc(x.i.g)}</td><td><b>${esc(x.i.n)}</b>${x.i.u?`<div class="sub-url">${esc(x.i.u)}</div>`:''}</td><td>${esc(x.i.t)||'—'}</td>${withStreak?`<td class="c">${sk.n>1?sk.n+' report-days · since '+fmtDay(sk.since,true):'Today'}</td>`:''}</tr>`; }).join('')
+  }</tbody></table></div>`;
+  if(kpiOpen==='units'){
+    n = recs.filter(x=>x.r).length; title = `Units reported — ${n} of ${recs.length}`;
+    body = `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Unit</th><th>Status</th><th>Items</th><th>Submitted by</th><th>Saved</th><th></th></tr></thead><tbody>${
+      recs.map(({u,r})=>r ? `<tr><td><b>${esc(u.name)}</b></td><td class="c"><span class="pill st-${r.status}">${r.status==='Normal'?'All Normal':r.status}</span></td><td class="c">${r.items.length}</td><td>${esc(r.by||'—')}</td><td>${r.ts?esc(fmtTs(r.ts)):'—'}</td><td class="c"><button type="button" class="btn secondary sm" data-goto="${u.code}">Open card</button></td></tr>`
+        : `<tr class="miss"><td><b>${esc(u.name)}</b></td><td class="c"><span class="pill st-None">No report</span></td><td class="c">—</td><td>${esc(u.owner||'—')} <span class="muted">(owner)</span></td><td>—</td><td></td></tr>`).join('')
+    }</tbody></table></div>`;
+  } else if(kpiOpen==='items'){
+    n = rows.length; title = `Items checked — ${n}`;
+    body = n ? itemTable(rows, false) : empty('No reports for this day.');
+  } else if(kpiOpen==='ssl'){
+    const list = ssl.filter(x=>x.st.days!=null && x.st.days<=60).sort((a,b)=>a.st.days-b.st.days); n = list.length;
+    title = `SSL certificates expiring within 60 days — ${n}`;
+    body = n ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>#</th><th>Service</th><th>URL</th><th>Expiry Date</th><th>Days Left</th><th>Source</th></tr></thead><tbody>${
+      list.map((x,j)=>`<tr><td class="c">${j+1}</td><td><b>${esc(x.i.n)}</b></td><td>${x.i.u?`<a href="${esc(safeUrl(x.i.u))}" target="_blank" rel="noopener noreferrer">${esc(x.i.u)}</a>`:'—'}</td><td>${fmtDate(x.i.e)}</td><td class="c"><span class="pill ${x.st.cls}">${x.st.days<0?'Expired':x.st.days+' days'}</span></td><td style="color:var(--muted);font-size:12px;">${esc(x.u.label)} · ${fmtDay(x.from,true)}</td></tr>`).join('')
+    }</tbody></table></div>` : empty('No certificate expires within 60 days of this day.');
+  } else {
+    const list = rows.filter(x=>x.i.s===kpiOpen); n = list.length;
+    title = `${kpiOpen} items — ${n}`;
+    body = n ? itemTable(list, kpiOpen!=='Normal') : empty(`No ${kpiOpen} items on this day.`);
+  }
+  box.hidden = false;
+  box.innerHTML = `<div class="kd-head"><b>${title}</b><span class="muted"> · ${esc(day)}</span><span class="sp"></span><button type="button" class="btn secondary sm" id="kd-close"><i data-lucide="x"></i> Close</button></div>${body}`;
+  icons();
+}
+$('kpi-detail').addEventListener('click', e=>{
+  if(e.target.closest('#kd-close')){ kpiOpen=''; document.querySelectorAll('#kpi-strip .kpi').forEach(b=>{ b.classList.remove('on'); b.setAttribute('aria-expanded','false'); }); renderKpiDetail(); return; }
+  const g = e.target.closest('[data-goto]'); if(g){ const c = $('card-'+g.dataset.goto); if(c){ c.scrollIntoView({behavior:'smooth', block:'center'}); c.classList.add('pulse'); setTimeout(()=>c.classList.remove('pulse'),1600); } }
+});
+
 // consecutive report-days an item has been non-Normal (including the given day)
 function streak(all, unit, name, date){
   const recs = all.filter(r=>r.unit===unit && r.date<=date).sort((a,b)=>b.date.localeCompare(a.date));
@@ -1004,15 +1053,17 @@ function renderDay(all, date){
   const ssl = sslList(all, date);
   const sslSoon = ssl.filter(x=>x.st.days!=null && x.st.days<=60).length;
   const got = recs.filter(x=>x.r).length;
-  const k = (cls,icon,label,val,zero)=>`<div class="kpi ${cls} ${zero?'zero':''}"><span class="k-label"><i data-lucide="${icon}"></i> ${label}</span><span class="k-value">${val}</span></div>`;
+  // v4.7 — every tile is a button that opens its detail list below the strip
+  const k = (key,cls,icon,label,val,zero)=>`<button type="button" class="kpi ${cls} ${zero?'zero':''}${kpiOpen===key?' on':''}" data-k="${key}" aria-expanded="${kpiOpen===key}" aria-controls="kpi-detail" title="Show the list behind this number"><span class="k-label"><i data-lucide="${icon}"></i> ${label}</span><span class="k-value">${val}</span><span class="k-more"><i data-lucide="chevron-down"></i> Details</span></button>`;
   $('kpi-strip').innerHTML =
-    k('k-p','inbox','Units Reported', got+'/'+UNITS.length) +
-    k('k-d','list-checks','Items Checked', items.length) +
-    k('k-g','check-circle-2','Normal', c.Normal) +
-    k('k-a','alert-circle','Minor', c.Minor, !c.Minor) +
-    k('k-o','alert-triangle','Major', c.Major, !c.Major) +
-    k('k-r','octagon-alert','Critical', c.Critical, !c.Critical) +
-    k('k-b','shield-alert','SSL ≤ 60 days', sslSoon, !sslSoon);
+    k('units','k-p','inbox','Units Reported', got+'/'+UNITS.length) +
+    k('items','k-d','list-checks','Items Checked', items.length) +
+    k('Normal','k-g','check-circle-2','Normal', c.Normal) +
+    k('Minor','k-a','alert-circle','Minor', c.Minor, !c.Minor) +
+    k('Major','k-o','alert-triangle','Major', c.Major, !c.Major) +
+    k('Critical','k-r','octagon-alert','Critical', c.Critical, !c.Critical) +
+    k('ssl','k-b','shield-alert','SSL ≤ 60 days', sslSoon, !sslSoon);
+  kpiCtx = {all, date, recs, ssl}; renderKpiDetail();
 
   $('unit-grid').innerHTML = recs.map(({u,r})=>{
     if(!r) return `<div class="unit-card" id="card-${u.code}"><div class="head" style="background:${u.color}"><i data-lucide="${u.icon}"></i> ${esc(u.name)}</div>

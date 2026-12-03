@@ -1,5 +1,13 @@
 # Changelog — ICTD Daily Check Report
 
+## v4.7 — 2026-12-03 — Clickable dashboard numbers
+- Every KPI tile on the Dashboard is now clickable. It opens a detail list under the tiles; click it again or press **Close** to hide it.
+  - **Units Reported:** each unit's status, item count, submitter and saved time. Missing units are marked "No report", and **Open card** jumps to that unit's card.
+  - **Items Checked:** every item checked that day, by unit and group.
+  - **Normal / Minor / Major / Critical:** only the items in that status, with the note. Non-Normal items also show how many report-days they have been in that status.
+  - **SSL ≤ 60 days:** the certificates, with service, URL, expiry date and days left, soonest first.
+- The open list follows the day you pick (◀ ▶, Today, date picker). It works with the keyboard and is hidden when printing.
+
 ## v4.6 — 2026-12-03 — Overall status at the top
 - The **Overall (automatic)** bar (overall status, Normal / Minor / Major / Critical counts and the **All Normal** button) moved from above the checklist to the top of the form, right under Day-Date / Unit / Check Time. Behaviour is unchanged.
 

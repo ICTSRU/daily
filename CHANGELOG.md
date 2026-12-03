@@ -1,5 +1,8 @@
 # Changelog — ICTD Daily Check Report
 
+## v4.6 — 2026-12-03 — Overall status at the top
+- The **Overall (automatic)** bar (overall status, Normal / Minor / Major / Critical counts and the **All Normal** button) moved from above the checklist to the top of the form, right under Day-Date / Unit / Check Time. Behaviour is unchanged.
+
 ## v4.5 — 2026-12-03 — Absence reason "Late"
 - *Team Members Not Available Today*: added **Late** as the last option in the reason list. Use the note for the expected arrival time, e.g. "arriving 10:00".
 

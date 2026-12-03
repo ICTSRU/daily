@@ -1,5 +1,29 @@
 # Changelog — ICTD Daily Check Report
 
+## v4.8 — 2026-12-03 — Users & Permissions panel (لوحة المستخدمين والصلاحيات)
+### Roles (checked on the server for every action)
+| Role | Can do |
+|---|---|
+| **Admin** | Everything for all units, plus the **Users & Permissions** tab |
+| **Editor** | Submit, edit, delete and attach files **only for the units ticked** (DSSC · AAU · NSU · All); Dashboard and Report |
+| **Viewer** | Dashboard and Daily Report only (read-only) |
+- The owner account (`OWNER_EMAILS`) is always Admin for all units and can't be changed or removed in the panel. An admin can't demote, deactivate or remove their own account.
+- **No one loses access:** existing AllowedUsers rows with role `user` (or blank) count as **Editor for all units**.
+### Users & Permissions tab (admins only)
+- A table of every user: name, e-mail, role, units, an Active switch, last sign-in (from AccessLog), notes, **Save** and **Remove**. Changed rows are highlighted until saved.
+- Search, role filter, and counts by role. **Add user** takes an e-mail (@sr.edu.sa only), name, role, units and notes.
+- **Import team directory:** choose the *ITOC Team Directory* file (.md with its JSON block, or .json) to get a review table.
+  - Suggested role and units come from each member's sector: ITOC → Admin · ICTD → Viewer · DSSC → Editor (DSSC) · AAU → Editor (AAU) · NOC → Editor (NSU).
+  - Names are matched to the platform's team list, e.g. "Shath Albusyli" → Shatha Albusayli.
+  - New members are pre-ticked. Members already listed change only if you tick them. Members without an e-mail are shown but can't be added.
+  - E-mails go straight into the Sheet and are never stored in this public repo.
+### Screens follow the role
+- Editors see only their units in the *Unit* list, and **Open / edit** on the dashboard appears only for their units.
+- Viewers don't get the Submit tab and start on the Dashboard.
+- The account chip in the header shows the role.
+### Sheet
+- AllowedUsers gets a 6th column, **units**, added automatically. The role column now accepts `admin / editor / viewer`.
+
 ## v4.7 — 2026-12-03 — Clickable dashboard numbers
 - Every KPI tile on the Dashboard is now clickable. It opens a detail list under the tiles; click it again or press **Close** to hide it.
   - **Units Reported:** each unit's status, item count, submitter and saved time. Missing units are marked "No report", and **Open card** jumps to that unit's card.

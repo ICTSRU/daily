@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ICTD Daily Check Report — v4.7</title>
+<title>ICTD Daily Check Report — v4.8</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -49,7 +49,7 @@ setTimeout(function(){ if(!window.__appReady) window.__pageErr('the page script 
 <div class="topbar sru-tech-bg">
   <div class="brand">
     <div>
-      <h1>ICTD Daily Check Report <span class="version-badge">v4.7</span></h1>
+      <h1>ICTD Daily Check Report <span class="version-badge">v4.8</span></h1>
       <p class="sub">Sulaiman Al Rajhi University — Executive Directorate of Communications &amp; Information Technology</p>
     </div>
   </div>
@@ -63,6 +63,7 @@ setTimeout(function(){ if(!window.__appReady) window.__pageErr('the page script 
   <button data-view="submit" class="active"><i data-lucide="clipboard-check"></i> Submit Daily Check</button>
   <button data-view="dashboard"><i data-lucide="layout-dashboard"></i> Dashboard</button>
   <button data-view="compiled"><i data-lucide="file-text"></i> Daily Report</button>
+  <button data-view="users" id="nav-users" hidden><i data-lucide="users-round"></i> Users &amp; Permissions</button>
 </div>
 
 <div class="container">
@@ -237,6 +238,40 @@ setTimeout(function(){ if(!window.__appReady) window.__pageErr('the page script 
     </div>
   </div>
 
+  <!-- ================= v4.8 USERS & PERMISSIONS (admins) ================= -->
+  <div class="view" id="view-users">
+    <div class="card no-print">
+      <h2><span class="icon-badge"><i data-lucide="shield-check"></i></span> Users &amp; Permissions</h2>
+      <p class="hint">Who can sign in and what they can do. Changes apply within about 2 minutes. The list is the <b>AllowedUsers</b> tab of the Google Sheet; every permission is checked again on the server.</p>
+      <div class="u-legend" id="u-legend"></div>
+      <div class="u-toolbar">
+        <input type="search" id="u-search" placeholder="Search name, e-mail or notes…" aria-label="Search users">
+        <select id="u-role" aria-label="Filter by role"><option value="">All roles</option><option value="admin">Admins</option><option value="editor">Editors</option><option value="viewer">Viewers</option><option value="inactive">Inactive</option></select>
+        <span class="sp"></span>
+        <button type="button" class="btn secondary sm" id="u-refresh"><i data-lucide="refresh-cw"></i> Refresh</button>
+        <button type="button" class="btn secondary sm" id="u-import"><i data-lucide="file-up"></i> Import team directory</button>
+        <button type="button" class="btn sm" id="u-add"><i data-lucide="user-plus"></i> Add user</button>
+        <input type="file" id="u-import-file" accept=".md,.json,.txt" hidden>
+      </div>
+      <div class="u-form" id="u-form" hidden>
+        <input type="email" id="nu-email" placeholder="name@sr.edu.sa" aria-label="E-mail">
+        <input type="text" id="nu-name" placeholder="Full name" list="team-list" aria-label="Name">
+        <select id="nu-role" aria-label="Role"><option value="editor">Editor</option><option value="viewer">Viewer</option><option value="admin">Admin</option></select>
+        <div id="nu-units-wrap"><div id="nu-units"></div></div>
+        <input type="text" id="nu-notes" placeholder="Notes (optional)" aria-label="Notes">
+        <button type="button" class="btn sm" id="nu-save"><i data-lucide="check"></i> Add</button>
+      </div>
+      <div class="u-stats" id="u-stats"></div>
+    </div>
+    <div class="card no-print" id="u-import-panel" hidden>
+      <h2><span class="icon-badge"><i data-lucide="file-up"></i></span> Import from the ITOC Team Directory</h2>
+      <p class="hint">Suggested from each member's sector: <b>ITOC</b> → Admin · <b>ICTD</b> → Viewer · <b>DSSC</b> → Editor (DSSC) · <b>AAU</b> → Editor (AAU) · <b>NOC</b> → Editor (NSU). Names are matched to the platform's team list. Review, change anything, then import. Members already listed are not changed unless you tick them.</p>
+      <div id="imp-list"></div>
+      <div class="u-toolbar"><span class="sp"></span><button type="button" class="btn secondary sm" id="imp-cancel">Cancel</button><button type="button" class="btn sm" id="imp-go"><i data-lucide="download"></i> Import selected (<span id="imp-count">0</span>)</button></div>
+    </div>
+    <div class="card no-print"><div id="u-list"></div></div>
+  </div>
+
   <!-- ================= COMPILED ================= -->
   <div class="view" id="view-compiled">
     <div class="card no-print">
@@ -255,7 +290,7 @@ setTimeout(function(){ if(!window.__appReady) window.__pageErr('the page script 
 <!-- v3.6 — SRU Brand Kit footer -->
 <footer class="sru-footer sru-tech-bg-dark no-print"><div class="in">
   <div class="sru-support"><b>For Support:</b> Dial <span class="star" aria-label="star">*</span> <span class="or">or</span> Send email to: <a href="mailto:servicedesk@sr.edu.sa">servicedesk@sr.edu.sa</a></div>
-  <div class="footer-version">ICTD Daily Check Report — Version 4.7 · Sulaiman Al Rajhi University</div>
+  <div class="footer-version">ICTD Daily Check Report — Version 4.8 · Sulaiman Al Rajhi University</div>
   <a class="sru-itoc" href="https://ictsru.github.io/ITOC/#forms" target="_blank" rel="noopener noreferrer" title="ITOC — IT Operations Center · Forms"><img src="https://ictsru.github.io/brand/logos/itoc-logo.png" data-fallback="itoc" alt="ITOC — IT Operations Center"></a>
 </div></footer>
 
@@ -276,4 +311,4 @@ setTimeout(function(){ if(!window.__appReady) window.__pageErr('the page script 
 <?!= include('AppScript') ?>
 </body>
 </html>
-<!-- END OF Index.html v4.7 -->
+<!-- END OF Index.html v4.8 -->

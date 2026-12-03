@@ -1,6 +1,6 @@
 /**
  * =====================================================================
- *  ICTD Daily Check Report — v4.7  (built on SRU Secure Access Kit v1.4 · SRU Brand Kit v1.0)
+ *  ICTD Daily Check Report — v4.8  (built on SRU Secure Access Kit v1.4 · SRU Brand Kit v1.0)
  *  Access: Sulaiman Al Rajhi University Google accounts (@sr.edu.sa) on the AllowedUsers list
  *  ICTD — ITOC
  * ---------------------------------------------------------------------
@@ -18,7 +18,7 @@
 /* ▼▼▼ CONFIG ▼▼▼ */
 const APP_NAME       = 'تقرير الفحص اليومي';
 const APP_NAME_EN    = 'ICTD Daily Check Report';
-const APP_VERSION    = '4.7';
+const APP_VERSION    = '4.8';
 const ALLOWED_DOMAIN = 'sr.edu.sa';
 const FAVICON_URL    = 'https://ictsru.github.io/ITOC/assets/itoc-logo.png';
 
@@ -74,7 +74,7 @@ function doGet(e) {
 
   const view = String((e && e.parameter && e.parameter.view) || '').replace(/[^a-z]/g, '');
   const t = HtmlService.createTemplateFromFile('Index');
-  t.bootJson = safeJson_({ email: email, version: APP_VERSION, view: view });
+  t.bootJson = safeJson_({ email: email, version: APP_VERSION, view: view, me: userInfo_(email) });
   const out = t.evaluate().setTitle(APP_NAME_EN + ' | ' + APP_NAME)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
   if (FAVICON_URL) out.setFaviconUrl(FAVICON_URL);
@@ -92,8 +92,8 @@ function apiList() {
 
 /** Insert or update one report (matched by Key). Stamps SavedBy with the signed-in account. */
 function apiSave(row) {
-  const email = requireSruUser_();
   if (!row || !row.Key || !/^\d{4}-\d{2}-\d{2}\|[A-Z]+$/.test(String(row.Key))) return { ok: false, error: 'Missing or invalid Key' };
+  const email = requireEditor_(String(row.Key).split('|')[1]);
   row.SavedBy = email;
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -112,7 +112,7 @@ function apiSave(row) {
 
 /** Delete one report. */
 function apiDelete(key) {
-  requireSruUser_();
+  requireEditor_(String(key || '').split('|')[1]);
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -139,8 +139,8 @@ const DOC_MIMES = {
 
 /** Save one image or document (base64) into ATT_FOLDER/<date>/ — shared view-only inside sr.edu.sa. */
 function apiUpload(b) {
-  const email = requireSruUser_();
   b = b || {};
+  const email = requireEditor_(String(b.unit || ''));
   const isDoc = b.kind === 'file';
   if (!b.data) return { ok: false, error: isDoc ? 'No file data' : 'No image data' };
   const bytes = Utilities.base64Decode(b.data);
@@ -225,7 +225,161 @@ function requireSruUser_() {
   return email;
 }
 
-const ACCESS_HEADERS = ['email', 'name', 'role', 'active', 'notes'];
+const ACCESS_HEADERS = ['email', 'name', 'role', 'active', 'notes', 'units'];   // v4.8 — 'units' added
+
+/* ========================= v4.8 — Roles & permissions =========================
+   admin  — everything + Users & Permissions panel
+   editor — submit / edit / delete / upload for the units in the "units" column (DSSC, AAU, NSU or ALL)
+   viewer — Dashboard + Daily Report only (read-only)
+   Existing rows with role "user" (or blank) count as editor for ALL units, so nobody loses access.
+   OWNER_EMAILS are always admin for ALL units and cannot be changed or removed from the panel. */
+const ROLES      = ['admin', 'editor', 'viewer'];
+const UNIT_CODES = ['DSSC', 'AAU', 'NSU'];
+function normRole_(r) {
+  r = String(r || '').trim().toLowerCase();
+  if (r === 'admin' || r === 'owner') return 'admin';
+  if (r === 'viewer' || r === 'view' || r === 'read' || r === 'readonly') return 'viewer';
+  return 'editor';
+}
+function normUnits_(u) {
+  const parts = String(Array.isArray(u) ? u.join(',') : (u || '')).toUpperCase().split(/[^A-Z]+/).filter(String);
+  if (!parts.length || parts.indexOf('ALL') !== -1) return ['ALL'];
+  const out = UNIT_CODES.filter(c => parts.indexOf(c) !== -1);
+  return out.length ? out : ['ALL'];
+}
+function isOwner_(email) { return OWNER_EMAILS.map(e => e.toLowerCase()).indexOf(String(email || '').toLowerCase()) !== -1; }
+function isTrue_(v) { return v === true || String(v).toUpperCase() === 'TRUE'; }
+/** email → {name, role, units, active} from AllowedUsers (cached). */
+function aclMap_() {
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get('acl_v2');
+  if (hit) return JSON.parse(hit);
+  const map = {};
+  try {
+    const sh = accessSheet_(false);
+    if (sh && sh.getLastRow() > 1) {
+      sh.getRange(2, 1, sh.getLastRow() - 1, 6).getValues().forEach(r => {
+        const e = String(r[0] || '').trim().toLowerCase(); if (!e) return;
+        map[e] = { name: String(r[1] || ''), role: normRole_(r[2]), active: r[3] === '' ? true : isTrue_(r[3]), units: normUnits_(r[5]) };
+      });
+    }
+  } catch (e) { console.error('aclMap_ failed: ' + e); }
+  cache.put('acl_v2', JSON.stringify(map), ACCESS_CACHE_SECONDS);
+  return map;
+}
+function clearAcl_() { CacheService.getScriptCache().removeAll(['acl_v1', 'acl_v2']); }
+/** The signed-in user's permissions (sent to the page in bootJson.me). */
+function userInfo_(email) {
+  email = String(email || '').toLowerCase();
+  const row = aclMap_()[email];
+  if (isOwner_(email)) return { email: email, name: (row && row.name) || '', role: 'admin', units: ['ALL'], owner: true };
+  if (row && row.active) return { email: email, name: row.name, role: row.role, units: row.units, owner: false };
+  return { email: email, name: '', role: 'editor', units: ['ALL'], owner: false };   // ACCESS_MODE 'DOMAIN' and not listed
+}
+function canEditUnit_(me, unit) { return me.role === 'admin' || (me.role === 'editor' && (me.units.indexOf('ALL') !== -1 || me.units.indexOf(unit) !== -1)); }
+function requireEditor_(unit) {
+  const email = requireSruUser_(), me = userInfo_(email);
+  if (me.role === 'viewer') throw new Error('غير مصرح — صلاحيتك اطلاع فقط (Viewer: read-only)');
+  if (!canEditUnit_(me, unit)) throw new Error('غير مصرح — لا تملك صلاحية التعديل على وحدة ' + unit + ' (no permission for ' + unit + ')');
+  return email;
+}
+function requireAdmin_() {
+  const email = requireSruUser_();
+  if (userInfo_(email).role !== 'admin') throw new Error('غير مصرح — لوحة المستخدمين للمشرفين فقط (Admins only)');
+  return email;
+}
+function apiMe() { return userInfo_(requireSruUser_()); }
+
+/** Make sure the AllowedUsers tab has the v4.8 'units' column (F). */
+function ensureAccessHeaders_(sh) {
+  const head = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 6)).getValues()[0];
+  if (String(head[5] || '').trim().toLowerCase() !== 'units') {
+    sh.getRange(1, 6).setValue('units').setFontWeight('bold').setFontColor('#ffffff').setBackground('#501e8c')
+      .setNote('DSSC, AAU, NSU (comma-separated) or ALL — units an editor may submit for');
+    sh.setColumnWidth(6, 140);
+  }
+  sh.getRange('C1').setNote('admin / editor / viewer  (old value "user" = editor for ALL units)');
+}
+function lastSignIns_() {
+  const out = {};
+  try {
+    const sh = getLogSheet_(), n = sh.getLastRow() - 1; if (n < 1) return out;
+    const take = Math.min(n, 6000);
+    sh.getRange(sh.getLastRow() - take + 1, 1, take, 6).getValues().forEach(r => {
+      const e = String(r[4] || '').toLowerCase(); if (!e || String(r[5]) !== 'دخول') return;
+      const t = r[0] instanceof Date ? r[0].getTime() : new Date(r[0]).getTime();
+      if (!isNaN(t) && (!out[e] || t > out[e])) out[e] = t;
+    });
+  } catch (e) { console.error('lastSignIns_ failed: ' + e); }
+  return out;
+}
+
+/* ---------- Admin API (Users & Permissions panel) ---------- */
+function apiUsersList() {
+  const me = requireAdmin_();
+  const sh = accessSheet_(true); ensureAccessHeaders_(sh);
+  const last = lastSignIns_();
+  const n = Math.max(sh.getLastRow() - 1, 0);
+  const users = (n ? sh.getRange(2, 1, n, 6).getValues() : []).map(r => {
+    const email = String(r[0] || '').trim().toLowerCase(); if (!email) return null;
+    const owner = isOwner_(email);
+    return { email: email, name: String(r[1] || ''), role: owner ? 'admin' : normRole_(r[2]), active: owner ? true : (r[3] === '' ? true : isTrue_(r[3])),
+      notes: String(r[4] || ''), units: owner ? ['ALL'] : normUnits_(r[5]), owner: owner, last: last[email] || null };
+  }).filter(Boolean);
+  OWNER_EMAILS.forEach(e => { e = e.toLowerCase(); if (!users.some(u => u.email === e)) users.unshift({ email: e, name: 'Owner', role: 'admin', active: true, notes: 'owner (code)', units: ['ALL'], owner: true, last: last[e] || null }); });
+  return { ok: true, users: users, me: me, roles: ROLES, units: UNIT_CODES };
+}
+function cleanUser_(u, me) {
+  u = u || {};
+  const email = String(u.email || '').trim().toLowerCase();
+  if (!isAllowed_(email)) throw new Error('البريد يجب أن ينتهي بـ @' + ALLOWED_DOMAIN + ' — ' + (email || '(empty)'));
+  const owner = isOwner_(email);
+  let role = owner ? 'admin' : normRole_(u.role), active = owner ? true : u.active !== false;
+  if (email === me && (role !== 'admin' || !active)) throw new Error('لا يمكنك إزالة صلاحية المشرف عن حسابك أو إيقافه (you cannot demote or deactivate yourself)');
+  return [email, String(u.name || '').trim().slice(0, 120), role, active, String(u.notes || '').trim().slice(0, 300),
+          owner ? 'ALL' : normUnits_(u.units).join(',')];
+}
+function upsertUsers_(list, me) {
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const sh = accessSheet_(true); ensureAccessHeaders_(sh);
+    const n = Math.max(sh.getLastRow() - 1, 0);
+    const emails = n ? sh.getRange(2, 1, n, 1).getValues().map(r => String(r[0] || '').trim().toLowerCase()) : [];
+    let added = 0, updated = 0;
+    list.forEach(u => {
+      const row = cleanUser_(u, me), orig = String(u.orig || row[0]).toLowerCase();
+      let i = emails.indexOf(orig); if (i === -1) i = emails.indexOf(row[0]);
+      const at = i === -1 ? (2 + emails.length) : (i + 2);
+      if (i !== -1 && orig !== row[0] && emails.indexOf(row[0]) !== -1 && emails.indexOf(row[0]) !== i) throw new Error('Already listed: ' + row[0]);
+      sh.getRange(at, 4).insertCheckboxes();
+      sh.getRange(at, 1, 1, 6).setValues([row]);
+      if (i === -1) { emails.push(row[0]); added++; } else { emails[i] = row[0]; updated++; }
+    });
+    clearAcl_();
+    return { ok: true, added: added, updated: updated };
+  } finally { lock.releaseLock(); }
+}
+function apiUserSave(u) { const me = requireAdmin_(); return upsertUsers_([u], me); }
+function apiUsersImport(list) {
+  const me = requireAdmin_();
+  if (!Array.isArray(list) || !list.length) return { ok: false, error: 'Nothing to import' };
+  if (list.length > 200) return { ok: false, error: 'Too many rows (max 200)' };
+  return upsertUsers_(list, me);
+}
+function apiUserDelete(email) {
+  const me = requireAdmin_();
+  email = String(email || '').trim().toLowerCase();
+  if (isOwner_(email)) return { ok: false, error: 'The owner account cannot be removed' };
+  if (email === me) return { ok: false, error: 'You cannot remove your own account' };
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const sh = accessSheet_(false); if (!sh || sh.getLastRow() < 2) return { ok: false, error: 'Not found' };
+    const emails = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().map(r => String(r[0] || '').trim().toLowerCase());
+    const i = emails.indexOf(email); if (i === -1) return { ok: false, error: 'Not found' };
+    sh.deleteRow(i + 2); clearAcl_();
+    return { ok: true, deleted: email };
+  } finally { lock.releaseLock(); }
+}
 
 function accessStatus_(email) {
   if (!isAllowed_(email)) return 'domain';
@@ -234,20 +388,8 @@ function accessStatus_(email) {
   return allowedEmails_().indexOf(email) !== -1 ? 'ok' : 'list';
 }
 function allowedEmails_() {
-  const cache = CacheService.getScriptCache();
-  const hit = cache.get('acl_v1');
-  if (hit) return JSON.parse(hit);
-  let list = [];
-  try {
-    const sh = accessSheet_(false);
-    if (sh && sh.getLastRow() > 1) {
-      list = sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues()
-        .filter(r => r[0] && r[3] !== false && String(r[3]).toUpperCase() !== 'FALSE')
-        .map(r => String(r[0]).trim().toLowerCase());
-    }
-  } catch (e) { console.error('allowedEmails_ failed: ' + e); }
-  cache.put('acl_v1', JSON.stringify(list), ACCESS_CACHE_SECONDS);
-  return list;
+  const map = aclMap_();
+  return Object.keys(map).filter(e => map[e].active);
 }
 function accessSheet_(create) {
   const ss = SpreadsheetApp.openById(ACCESS_SPREADSHEET_ID);
@@ -258,10 +400,11 @@ function accessSheet_(create) {
       .setFontWeight('bold').setFontColor('#ffffff').setBackground('#501e8c');
     sh.setFrozenRows(1);
     sh.setRightToLeft(true);
-    [260, 200, 100, 70, 260].forEach((w, i) => sh.setColumnWidth(i + 1, w));
+    [260, 200, 100, 70, 260, 140].forEach((w, i) => sh.setColumnWidth(i + 1, w));
     sh.getRange(2, 4, 300, 1).insertCheckboxes();
     sh.getRange('A1').setNote('البريد الجامعي كاملًا — name@sr.edu.sa');
-    sh.getRange('C1').setNote('admin / user');
+    sh.getRange('C1').setNote('admin / editor / viewer');
+    sh.getRange('F1').setNote('DSSC, AAU, NSU (comma-separated) or ALL');
     sh.getRange('D1').setNote('ألغِ العلامة لإيقاف الوصول دون حذف الصف');
   }
   return sh;
@@ -270,21 +413,22 @@ function accessSheet_(create) {
 function setupAccessList() {
   const sh = accessSheet_(true);
   const n = Math.max(sh.getLastRow() - 1, 0);
-  const data = n ? sh.getRange(2, 1, n, 5).getValues() : [];
+  ensureAccessHeaders_(sh);
+  const data = n ? sh.getRange(2, 1, n, 6).getValues() : [];
   const kept = data.filter(r => String(r[0]).trim())
-    .map(r => [String(r[0]).trim(), r[1], r[2], r[3] === true || String(r[3]).toUpperCase() === 'TRUE', r[4]]);
+    .map(r => [String(r[0]).trim(), r[1], r[2], r[3] === true || String(r[3]).toUpperCase() === 'TRUE', r[4], r[5] || 'ALL']);
   const have = kept.map(r => r[0].toLowerCase());
   const seed = OWNER_EMAILS.map(e => [e, 'Owner', 'admin', 'owner']).concat(DEFAULT_ALLOWED);
   let added = 0;
   seed.forEach(r => {
     const e = String(r[0]).trim().toLowerCase();
-    if (e && have.indexOf(e) === -1) { kept.push([e, r[1] || '', r[2] || 'user', true, r[3] || 'added by setupAccessList']); have.push(e); added++; }
+    if (e && have.indexOf(e) === -1) { kept.push([e, r[1] || '', r[2] || 'editor', true, r[3] || 'added by setupAccessList', r[4] || 'ALL']); have.push(e); added++; }
   });
-  if (n) sh.getRange(2, 1, n, 5).clearContent();
+  if (n) sh.getRange(2, 1, n, 6).clearContent();
   const rows = Math.max(n, kept.length, 50);
   sh.getRange(2, 4, rows, 1).insertCheckboxes();
-  if (kept.length) sh.getRange(2, 1, kept.length, 5).setValues(kept);
-  CacheService.getScriptCache().remove('acl_v1');
+  if (kept.length) sh.getRange(2, 1, kept.length, 6).setValues(kept);
+  clearAcl_();
   console.log('AllowedUsers ready: ' + kept.length + ' entries (' + added + ' added).');
   try { SpreadsheetApp.getActive().toast('قائمة المصرّح لهم جاهزة: ' + kept.length + ' بريدًا (أُضيف ' + added + ').', SHEET_ACCESS, 8); } catch (e) {}
 }

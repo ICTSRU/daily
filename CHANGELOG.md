@@ -1,5 +1,25 @@
 # Changelog — ICTD Daily Check Report
 
+## v5.1 — 2026-12-07 — Arabic interface (عربي) and dark mode
+### Arabic
+- **عربي / English** button in the header. It switches the whole interface to Arabic with a right-to-left layout:
+  - menus, labels, hints, placeholders and tooltips
+  - dropdown labels (statuses, reasons, phone statuses, roles)
+  - dashboard tiles and detail lists, the Daily Report, the Users & Permissions panel
+  - pop-up notices and confirmation messages
+  - dates (weekdays and months)
+- Switching translates the page **in place**, so a half-filled form isn't lost, and switching back restores the English exactly.
+- **Data is unchanged:** service names, notes and people's names stay as typed, and the values saved to the Sheet stay in English (e.g. `Critical`, `Late`, `Not charging`). Reports, the 08:15 e-mail and history work the same in both languages.
+- E-mails, URLs and the account chip stay left-to-right inside the Arabic layout.
+- The choice is remembered in this browser.
+### Dark mode
+- **🌙 / ☀️** button in the header. The first visit follows the computer's own light/dark setting; after that the choice is remembered.
+- Full dark palette for cards, fields, tables, dashboard, report, users panel, banners and status colours, checked for readable contrast.
+- The saved theme applies before the page draws, so there is no white flash.
+- **Printing always uses the light version.**
+### Code
+- New `src/i18n.js` (Arabic dictionary, patterns for dynamic text, live translation, theme). The build joins `src/AppScript.js` + `src/i18n.js` into `AppScript.html`.
+
 ## v5.0 — 2026-12-03 — Easier unit permissions per user
 - **Units — can edit** is now a row of toggles (DSSC · AAU · NSU · All), and every unit can be picked directly:
   - Ticking a unit clears **All**; ticking **All** clears the units.

@@ -3,11 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ICTD Daily Check Report — v5.0</title>
+<title>ICTD Daily Check Report — v5.1</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+<script>/* v5.1 — apply the saved theme / language before the page draws (no white flash) */
+try{var t=localStorage.getItem('ictd-theme')||((window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light');document.documentElement.setAttribute('data-theme',t);
+if(localStorage.getItem('ictd-lang')==='ar'){document.documentElement.setAttribute('dir','rtl');document.documentElement.setAttribute('lang','ar');}}catch(e){}</script>
 <?!= include('AppStyles') ?>
 <!-- v3.6 — SRU Brand Kit v1.0 (linked after the page styles so the kit wins; if unreachable the page keeps its own purple) -->
 <link rel="stylesheet" href="https://ictsru.github.io/brand/css/sru-shell.css">
@@ -49,13 +52,16 @@ setTimeout(function(){ if(!window.__appReady) window.__pageErr('the page script 
 <div class="topbar sru-tech-bg">
   <div class="brand">
     <div>
-      <h1>ICTD Daily Check Report <span class="version-badge">v5.0</span></h1>
+      <h1>ICTD Daily Check Report <span class="version-badge">v5.1</span></h1>
       <p class="sub">Sulaiman Al Rajhi University — Executive Directorate of Communications &amp; Information Technology</p>
     </div>
   </div>
   <div class="brand-right">
     <div class="sub" id="todayLabel"><i data-lucide="calendar"></i></div>
     <div class="sub user-chip" id="userChip" hidden title="Signed in with your university Google account"><i data-lucide="user-check"></i> <span></span></div>
+    <!-- v5.1 — language + theme -->
+    <button type="button" class="top-toggle" id="btn-lang" lang="ar" title="التبديل إلى العربية">عربي</button>
+    <button type="button" class="top-toggle" id="btn-theme" title="Dark mode" aria-label="Dark mode" aria-pressed="false">🌙</button>
   </div>
 </div>
 
@@ -291,7 +297,7 @@ setTimeout(function(){ if(!window.__appReady) window.__pageErr('the page script 
 <!-- v3.6 — SRU Brand Kit footer -->
 <footer class="sru-footer sru-tech-bg-dark no-print"><div class="in">
   <div class="sru-support"><b>For Support:</b> Dial <span class="star" aria-label="star">*</span> <span class="or">or</span> Send email to: <a href="mailto:servicedesk@sr.edu.sa">servicedesk@sr.edu.sa</a></div>
-  <div class="footer-version">ICTD Daily Check Report — Version 5.0 · Sulaiman Al Rajhi University</div>
+  <div class="footer-version">ICTD Daily Check Report — Version 5.1 · Sulaiman Al Rajhi University</div>
   <a class="sru-itoc" href="https://ictsru.github.io/ITOC/#forms" target="_blank" rel="noopener noreferrer" title="ITOC — IT Operations Center · Forms"><img src="https://ictsru.github.io/brand/logos/itoc-logo.png" data-fallback="itoc" alt="ITOC — IT Operations Center"></a>
 </div></footer>
 
@@ -328,4 +334,4 @@ setTimeout(function(){ if(!window.__appReady) window.__pageErr('the page script 
 <?!= include('AppScript') ?>
 </body>
 </html>
-<!-- END OF Index.html v5.0 -->
+<!-- END OF Index.html v5.1 -->

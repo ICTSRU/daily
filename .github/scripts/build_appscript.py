@@ -11,7 +11,9 @@ SRC  = os.path.join(ROOT, 'src', 'AppScript.js')
 OUT  = os.path.join(ROOT, 'apps-script', 'AppScript.html')
 CODE = os.path.join(ROOT, 'apps-script', 'Code.gs')
 
-src = open(SRC, 'rb').read()
+# v5.1 — page logic = src/AppScript.js + src/i18n.js (Arabic + dark mode), joined in this order
+SRCS = [SRC] + [os.path.join(ROOT, 'src', f) for f in ('i18n.js',) if os.path.exists(os.path.join(ROOT, 'src', f))]
+src = b'\n'.join(open(f, 'rb').read() for f in SRCS)
 ver = re.search(r"const APP_VERSION\s*=\s*'([\d.]+)'", open(CODE, encoding='utf-8').read()).group(1)
 html = open(OUT, encoding='utf-8').read()
 i = html.index('var P = [') + len('var P = ['); j = html.index('];', i)

@@ -75,6 +75,7 @@ jobs:
       - name: Build AppScript.html from src/AppScript.js
         run: |
           node --check src/AppScript.js
+          for f in src/*.js; do node --check "$f"; done
           python3 .github/scripts/build_appscript.py
 
       - name: Checks — Code.gs syntax and complete HTML files
